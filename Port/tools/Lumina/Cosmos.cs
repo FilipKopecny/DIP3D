@@ -40,16 +40,17 @@ internal sealed class Cosmos
     // ------------------------------------------------------------------ the place
 
     /// <summary>The tunnel's mouth, opening along +X, and where the astronaut comes to rest.</summary>
-    private static readonly Vector3 Mouth = Vector3.Zero, Rest = new(11, 0.5f, 0);
+    private static readonly Vector3 Mouth = Vector3.Zero;
+    internal static readonly Vector3 Rest = new(11, 0.5f, 0);
 
-    private static readonly Vector3 DancerAt = new(68, -34, -46), CreatorAt = new(52, -22, 48);
-    private const float DancerScale = 28, CreatorScale = 30;
+    internal static readonly Vector3 DancerAt = new(68, -34, -46), CreatorAt = new(52, -22, 48);
+    internal const float DancerScale = 28, CreatorScale = 30;
 
     private static readonly Vector3 DancerChest = DancerAt + new Vector3(0, 1.45f * DancerScale, 0);
     private static readonly Vector3 CreatorHead = CreatorAt + new Vector3(0, 1.62f * CreatorScale, 0);
 
     /// <summary>The way on: the dark opening the dancer and the creator show him.</summary>
-    private static readonly Vector3 Way = Rest + new Vector3(6, -2.5f, -6);
+    internal static readonly Vector3 Way = Rest + new Vector3(6, -2.5f, -6);
 
     private static Vector3 Dir(Vector3 from, Vector3 to) => Vector3.Normalize(to - from);
 
@@ -80,10 +81,8 @@ internal sealed class Cosmos
         Sky();
         Pair();
         Lights();
-        Planetoid();
         // then the far translucent things, the figures, the memories, near things last
-        Nebulae();
-        Galaxies();
+        Glows();
         Quasar();
         Tube();
         Dancer();
@@ -105,19 +104,20 @@ internal sealed class Cosmos
 
     private void Sky()
     {
-        // the dreamy sky with its stars travels with the camera, like the opening's
-        var sky = Glow(new SphereElement("VesmirObloha") { Radius = 380, QualityX = 48, QualityY = 24, Alpha = -90, Beta = 30 }, C(0.8f, 0.8f, 0.85f), tex: "Vesmir.bmp");
+        // the night of the opening: the same nebula sky and small twinkling stars, travelling with the camera
+        var sky = Glow(new SphereElement("VesmirObloha") { Radius = 380, QualityX = 48, QualityY = 24, Alpha = -90, Beta = 200 }, Gray(1f), tex: "Hmlovina.bmp");
         Place(sky, CameraEye());
         scene.Add(sky);
         var stars = new GroupElement("VesmirHviezdy");
         Place(stars, CameraEye());
-        for (int i = 0; i < 60; i++)
+        for (int i = 0; i < 70; i++)
         {
             float z = Rnd(i, 1101) * 2 - 1, phi = Rnd(i, 1102) * MathF.PI * 2, rr = MathF.Sqrt(1 - z * z);
             var d = new Vector3(rr * MathF.Cos(phi), z, rr * MathF.Sin(phi));
-            float size = 0.7f + 1.3f * Rnd(i, 1103), twinkle = 0.65f + 0.35f * Wave(t, 1.5f + 2 * Rnd(i, 1104), Rnd(i, 1105));
-            Rgba tint = (i % 4) switch { 0 => C(1f, 0.9f, 0.8f), 1 => C(0.8f, 0.9f, 1f), 2 => C(1f, 0.8f, 0.95f), _ => C(1f, 1f, 1f) };
-            var star = Glow(new SphereElement($"VesmirHviezda{i}") { Radius = size, QualityX = 6, QualityY = 4 }, Mul(tint, twinkle), glow: 2.5f);
+            // as big as the opening's stars look (there at 90, here at 330)
+            float size = (0.16f + 0.3f * MathF.Pow(Rnd(i, 1103), 3)) * 3.7f, twinkle = 0.7f + 0.28f * Wave(t, 1.1f + 2 * Rnd(i, 1104), Rnd(i, 1105));
+            var tint = Rnd(i, 1106) switch { < 0.3f => C(0.75f, 0.85f, 1f), < 0.5f => C(1f, 0.88f, 0.7f), _ => C(1f, 1f, 1f) };
+            var star = Glow(new SphereElement($"VesmirHviezda{i}") { Radius = size, QualityX = 6, QualityY = 4 }, Mul(tint, twinkle));
             Place(star, d * 330);
             stars.Add(star);
         }
@@ -127,45 +127,27 @@ internal sealed class Cosmos
     /// <summary>Where the active camera will be (the sky is placed before the cameras are made).</summary>
     private Vector3 CameraEye() => ShotEye(t);
 
-    private void Nebulae()
+    private void Glows()
     {
-        // glowing clouds of gas facing the place, far off; the sky's own nebulae lie behind them
-        Rgba[] tints = [C(1f, 0.55f, 0.85f), C(0.45f, 0.85f, 1f), C(0.7f, 0.5f, 1f), C(1f, 0.75f, 0.45f), C(0.55f, 1f, 0.8f)];
-        for (int i = 0; i < 16; i++)
-        {
-            float z = Rnd(i, 1111) * 1.6f - 0.8f, phi = Rnd(i, 1112) * MathF.PI * 2, rr = MathF.Sqrt(1 - z * z);
-            var d = new Vector3(rr * MathF.Cos(phi), z, rr * MathF.Sin(phi));
-            float dist = 170 + 120 * Rnd(i, 1113), size = 35 + 40 * Rnd(i, 1114);
-            var p = Rest + d * dist;
-            var cloud = Glow(new DiskElement($"Hmlovina{i}") { InnerRadius = 0, OuterRadius = size, SweepAngle = 360, QualityX = 24, QualityY = 2, Gamma = 360 * Rnd(i, 1115) + 3 * t },
-                tints[i % tints.Length], 0.22f + 0.12f * Rnd(i, 1116), "Mrak.bmp", glow: 1.3f);
-            Place(cloud, p);
-            PointZ(cloud, -d);
-            scene.Add(cloud);
-        }
-    }
-
-    private void Galaxies()
-    {
-        (Vector3 P, Vector3 N, float R, float Spin)[] all =
+        // far swirls of light, galaxies as in a dream (the two Haluz pictures, their black see-through): one behind
+        // the dancer, one behind the creator, two more about the sky, turning slowly
+        (string Tex, Vector3 Dir, float R, float Spin, float Alpha)[] all =
         [
-            (new(-150, 70, -160), Vector3.Normalize(new Vector3(0.5f, 0.6f, 0.6f)), 55, 2.5f),
-            (new(160, 90, 120), Vector3.Normalize(new Vector3(-0.3f, -0.9f, -0.2f)), 70, -2f),
-            (new(-60, -120, 190), Vector3.Normalize(new Vector3(0.2f, 0.7f, -0.7f)), 45, 3f),
-            (new(220, 20, -150), Vector3.Normalize(new Vector3(-0.9f, 0.2f, 0.4f)), 40, -3f),
+            ("Ziara1.png", Dir(Rest, DancerChest) + new Vector3(0.35f, 0.3f, -0.25f), 62, 1.6f, 0.5f),
+            ("Ziara2.png", Dir(Rest, CreatorHead) + new Vector3(-0.15f, 0.45f, 0.3f), 58, -1.2f, 0.45f),
+            ("Ziara2.png", new Vector3(-0.7f, 0.45f, -0.6f), 45, 2f, 0.4f),
+            ("Ziara1.png", new Vector3(-0.5f, -0.35f, 0.8f), 38, -2.2f, 0.35f),
         ];
         for (int i = 0; i < all.Length; i++)
         {
-            var (p, n, r, spin) = all[i];
-            var g = Glow(new DiskElement($"Galaxia{i}") { InnerRadius = 0, OuterRadius = r, SweepAngle = 360, QualityX = 40, QualityY = 3 },
-                C(1f, 1f, 1f), 0.95f, "Galaxia.bmp", glow: 1.6f);
-            Place(g, p);
-            PointZ(g, n);
-            g.Gamma = spin * t + 50 * i;
-            scene.Add(g);
-            var core = Glow(new SphereElement($"GalaxiaJadro{i}") { Radius = r * 0.05f, QualityX = 10, QualityY = 6 }, C(1f, 0.92f, 0.8f), glow: 4);
-            Place(core, p);
-            scene.Add(core);
+            var (tex, dir, r, spin, alpha) = all[i];
+            var d = Vector3.Normalize(dir);
+            var glow = Glow(new DiskElement($"Ziara{i}") { InnerRadius = 0, OuterRadius = r, SweepAngle = 360, QualityX = 40, QualityY = 3 },
+                C(0.85f, 0.82f, 0.9f), alpha, tex, glow: 1.2f);
+            Place(glow, Rest + d * 300);
+            PointZ(glow, -d);
+            glow.Gamma = spin * t + 70 * i;
+            scene.Add(glow);
         }
     }
 
@@ -202,18 +184,19 @@ internal sealed class Cosmos
         Segment = 2f,
     };
 
-    private static readonly string[] Paintings = ["Paint001.bmp", "Paint002.bmp", "Paint006.bmp", "Paint016.bmp"];
-
     private void Tube()
     {
         // it spits them out, then shrinks back into itself and is gone
         float close = 1 - Smooth(6, 10, t);
         if (close <= 0) return;
-        Trail.Build(scene, t, 0, 40,
-        [
-            new("TunelMalba", 1f, i => Paintings[(i + i / 6) % 4], _ => C(0.97f, 0.95f, 1f), SpinPerSecond: 16, Panels: 6),
-            new("TunelSen", 1.25f, _ => "Snivy.bmp", _ => C(0.85f, 0.8f, 0.9f), SpinPerSecond: -24),
-        ], s => close * (1 - 0.6f * Smooth(10, 40, s)), sMin: 0, sMax: 40);
+        Trail.Build(scene, t, 0, 40, Warp.Walls, s => close * (1 - 0.6f * Smooth(10, 40, s)), sMin: 0, sMax: 40);
+        // a glowing collar round the mouth hides the ends of the wall's pictures
+        var collar = Glow(new TorusElement("UstaObruc") { TubeRadius = 0.55f * close, RingRadius = Trail.Radius(0, t) * 1.12f * close, QualityX = 12, QualityY = 40 },
+            C(1f, 1f, 1f), 1f, "TunelSen.png", glow: 1.5f);
+        Place(collar, Mouth);
+        PointZ(collar, Vector3.UnitX);
+        collar.Gamma = 30 * t;
+        scene.Add(collar);
         // the bright mouth
         var light = Glow(new DiskElement("UstaSvetlo") { InnerRadius = 0, OuterRadius = 2.6f * close, SweepAngle = 360, QualityX = 30, QualityY = 2 },
             C(1f, 0.98f, 0.95f), 0.9f * close, "Portal.bmp", glow: 3);
@@ -225,7 +208,7 @@ internal sealed class Cosmos
     // ================================================================== the two of them
 
     /// <summary>The astronaut's middle at <paramref name="t"/>.</summary>
-    private static Vector3 HeroAt(float t)
+    internal static Vector3 HeroAt(float t)
     {
         if (t < CutReveal)
         {
@@ -297,36 +280,61 @@ internal sealed class Cosmos
 
     // ================================================================== the figures
 
+    // The figures are nebulae in their shapes (see Apparitions): a picture each, facing the astronaut, whose texture
+    // morphs from pose to pose; behind it an echo of an earlier pose, larger and fainter, so the gas seems to trail.
+
+    /// <summary>How far the figures have condensed out of the sky.</summary>
+    private float Appear => Smooth(1.5f, 5.5f, t);
+
+    /// <summary>A key state's pose: one every half second (a key state between them keeps the pose before it).</summary>
+    private int Step => (int)MathF.Floor(t / 0.5f + 1e-3f);
+
     private void Dancer()
     {
-        var root = new GroupElement("Siva");
-        Place(root, DancerAt);
-        var turn = new GroupElement("SivaSmer") { Beta = MathF.Atan2(Rest.X - DancerAt.X, Rest.Z - DancerAt.Z) / Deg + 12 * Wave(t, 9f) };
-        var body = new GroupElement("SivaTelo");
-        Figures.Dancer(body, t, Smooth(CutWay - 0.5f, CutWay + 1, t));
-        Kit.Scale(body, DancerScale);
-        turn.Add(body);
-        root.Add(turn);
-        scene.Add(root);
+        var (center, half) = Apparitions.DancerFrame;
+        var (x, y, z) = Apparitions.Axes(center);
+        float breath = 1 + 0.015f * Wave(t, 6f);
+        Apparition("SivaOzvena", center - z * 8, x, y, 2 * half * 1.14f * breath, Apparitions.DancerTexture(Step - 3), 0.3f * Appear);
+        Apparition("Siva", center, x, y, 2 * half * breath, Apparitions.DancerTexture(Step), 0.95f * Appear);
+        // the third eye opens, towards the way on: a glow on the picture where the eye is
+        float eye = Smooth(CutWay - 0.5f, CutWay + 1, t);
+        if (t > CutWay - 1)
+        {
+            var figure = Apparitions.Dancer(Step * Apparitions.DanceStep);
+            var spot = OnPicture(World(figure.Descendants().First(e => e.Name == "SivaTretieOko")), center, z) + z * 2;
+            var glow = Glow(new DiskElement("SivaTretieOko") { InnerRadius = 0, OuterRadius = 0.5f + 5 * eye, SweepAngle = 360, QualityX = 24, QualityY = 2 },
+                C(1f, 0.8f, 0.5f), eye, "Svit.png", glow: 3);
+            Place(glow, spot);
+            PointZ(glow, z);
+            scene.Add(glow);
+        }
     }
 
     private void Creator()
     {
-        var root = new GroupElement("Stvoritel");
-        Place(root, CreatorAt);
-        var turn = new GroupElement("StvoritelSmer") { Beta = MathF.Atan2(Rest.X - CreatorAt.X, Rest.Z - CreatorAt.Z) / Deg };
-        var lean = new GroupElement("StvoritelSklon") { Alpha = 14 + 2 * Wave(t, 7f) };
-        var body = new GroupElement("StvoritelTelo");
-        lean.Add(body);
-        turn.Add(lean);
-        root.Add(turn);
-        scene.Add(root);
-        // he points at the astronaut, then at the way on
-        var target = Kit.Lerp(hero, Way, Smooth(CutWay, CutWay + 1.5f, t));
-        var local = ToLocal(body, target) / CreatorScale;
-        var tip = Figures.Creator(body, t, local, Smooth(10.8f, 12.4f, t), Smooth(10, 11.5f, t));
-        Kit.Scale(body, CreatorScale);
-        fingertip = World(body, tip * CreatorScale);
+        var (center, half) = Apparitions.CreatorFrame;
+        var (x, y, z) = Apparitions.Axes(center);
+        // resting, his eyes opening and pointing at the astronaut, then at the way on; breathing in a cosmic wind
+        int state = t < 11 ? 0 : t < CutWay + 0.5f ? 1 : 2, wind = (int)MathF.Floor(t + 1e-3f);
+        Apparition("StvoritelOzvena", center - z * 8, x, y, 2 * half * 1.12f, Apparitions.CreatorTexture(state, wind + 1), 0.28f * Appear);
+        Apparition("Stvoritel", center, x, y, 2 * half * (1 + 0.012f * Wave(t, 7f)), Apparitions.CreatorTexture(state, wind), 0.95f * Appear);
+        fingertip = OnPicture(Apparitions.CreatorTip[Math.Max(state, 1)], center, z) + z * 1.5f;
+    }
+
+    private void Apparition(string name, Vector3 at, Vector3 x, Vector3 y, float size, string texture, float alpha)
+    {
+        var picture = Glow(new RectangleElement(name) { SizeX = size, SizeY = size }, C(1f, 1f, 1f), alpha, texture);
+        picture.TextureMorph = true;
+        Place(picture, at);
+        Orient(picture, x, y, Vector3.Cross(x, y), name);
+        scene.Add(picture);
+    }
+
+    /// <summary>Where a point of a figure shows on its picture (seen from the astronaut).</summary>
+    private static Vector3 OnPicture(Vector3 point, Vector3 center, Vector3 z)
+    {
+        var d = point - Apparitions.Eye;
+        return Apparitions.Eye + d * (Vector3.Dot(center - Apparitions.Eye, z) / Vector3.Dot(d, z));
     }
 
     // ================================================================== the memories
@@ -372,59 +380,82 @@ internal sealed class Cosmos
         }
     }
 
-    /// <summary>The first memory's surreal touch: the mountains wrapped round a little planet of their own (opaque, so it comes early).</summary>
-    private void Planetoid()
+    // The memories come over him as a swarm of veils: pictures with soft edges, see-through, all round him at
+    // different distances, drifting and rippling, so that he floats among them and the sky still shows through. The
+    // memory of the moment stands large in front of him. Every veil morphs from picture to picture of its memory; at
+    // each flash they turn into the next memory one after another, not all at once.
+
+    private const float MemoriesGone = 23.2f;
+
+    /// <summary>Which memory a veil shows at <paramref name="t"/>, turning <paramref name="delay"/> seconds after the flash.</summary>
+    private static int MemoryOf(float t, float delay) => t >= CutMemory3 + delay ? 2 : t >= CutMemory2 + delay ? 1 : 0;
+
+    /// <summary>The picture of memory <paramref name="k"/> that veil <paramref name="j"/> shows: the next one every second.</summary>
+    private string Take(int k, int j)
     {
-        float on = Window(t, CutMemory1, CutMemory1 + 0.8f, CutMemory2 - 0.2f, CutMemory2 + 0.6f);
-        if (t < CutMemory1 - 0.25f || t > CutMemory2 + 0.8f) return;
-        var planet = Glow(new SphereElement("SpomienkaPlaneta") { Radius = 0.05f + 1.1f * on, QualityX = 24, QualityY = 16, Alpha = -90, Beta = 40 * t },
-            C(1f, 0.97f, 1f), 1, "MFK.bmp", glow: 1.1f);
-        Place(planet, MemorySpot(0) + Right(Flat(MemoryDir)) * 3.4f + new Vector3(0, 1.6f + 0.2f * Wave(t, 4f), -0.5f));
-        scene.Add(planet);
+        var takes = Pictures.Memories[k];
+        return takes[((int)MathF.Floor(t + 1e-3f) + j) % takes.Length];
     }
 
     private void Memories()
     {
+        if (t < CutMemory1 - 0.25f || t > MemoriesGone + 1.2f) return;
+        var eye = ShotEye(t);
         var f = Flat(MemoryDir);
+        var veils = new List<Element>();
 
-        // 1: the mountain ridge in the sun, a rippling cloud of a picture, unfolding as it comes
-        float m1 = Window(t, CutMemory1, CutMemory1 + 0.6f, CutMemory2 - 0.2f, CutMemory2 + 0.6f);
-        if (t > CutMemory1 - 0.25f && t < CutMemory2 + 0.8f)
-            Canvas("SpomienkaHory", MemorySpot(0), -f, 7.5f * (0.3f + 0.7f * m1), 5.5f * (0.3f + 0.7f * m1), "SnMFK.bmp", 0.97f * m1, 0.45f, 0, 8 * Wave(t, 6f), 1f);
-
-        // 2: the friend on the mountain, six times round him and once before him, circling
-        float m2 = Window(t, CutMemory2, CutMemory2 + 0.6f, CutMemory3 - 0.2f, CutMemory3 + 0.6f);
-        if (t > CutMemory2 - 0.25f && t < CutMemory3 + 0.8f)
+        // the memory of the moment, large in front of him (at the flash it unfolds)
+        (string Name, Vector3 Facing, float Size, float From, float To)[] main =
+        [
+            ("SpomienkaHory", -f, 9.5f, CutMemory1, CutMemory2),
+            ("SpomienkaOli", f, 8f, CutMemory2, CutMemory3),
+            ("SpomienkaSlnko", -f, 8.5f, CutMemory3, MemoriesGone + 0.3f),
+        ];
+        for (int k = 0; k < 3; k++)
         {
-            Canvas("SpomienkaOli", MemorySpot(1), f, 5.6f * (0.3f + 0.7f * m2), 5.6f * (0.3f + 0.7f * m2), "SnOli.bmp", 0.97f * m2, 0.35f, 0.3f, 0, 1f);
-            for (int k = 0; k < 6; k++)
+            var (name, facing, size, from, to) = main[k];
+            if (t < from - 0.25f || t > to + 0.8f) continue;
+            float on = Window(t, from, from + 0.6f, to - 0.2f, to + 0.6f);
+            float glow = k == 2 ? 1 + 0.8f * Smooth(21.5f, 23.2f, t) : 1;
+            veils.Add(Canvas(name, MemorySpot(k), facing, size * (0.4f + 0.6f * on), size * (0.4f + 0.6f * on), Take(k, 0), 0.62f * on, 0.4f, k, 6 * Wave(t, 7f), glow));
+            if (k == 2)
             {
-                float a = (30 + 60 * k + 22 * (t - CutMemory2)) * Deg;
-                var dir = Vector3.Normalize(MathF.Cos(a) * f + MathF.Sin(a) * Right(f));
-                var at = hero + dir * 4.2f + new Vector3(0, 0.8f + 0.8f * MathF.Sin(a * 2 + t), 0);
-                Canvas($"SpomienkaOliKruh{k}", at, Vector3.Normalize(ShotEye(t) - at), 2.4f * m2, 2.4f * m2, "SnOli.bmp", 0.95f * m2, 0.3f, 0.7f * k, 15 * MathF.Sin(t + k), 1f);
+                // and the sunset becomes a sun: a soft light grows behind it
+                var light = Glow(new DiskElement("SpomienkaSlnkoKruh") { InnerRadius = 0, OuterRadius = 0.2f + 7 * on, SweepAngle = 360, QualityX = 40, QualityY = 3 },
+                    C(1f, 0.8f, 0.55f), 0.45f * on, "Svit.png", glow: 1.5f + 1.5f * Smooth(22, 23.2f, t));
+                Place(light, MemorySpot(2) - f * 0.4f);
+                PointZ(light, -f);
+                veils.Add(light);
             }
         }
 
-        // 3: the sunset becomes a sun: the picture in a turning ring of fire, glowing
-        float m3 = Window(t, CutMemory3, CutMemory3 + 0.6f, 23.2f, 23.9f);
-        if (t > CutMemory3 - 0.25f && t < 24.1f)
+        // the swarm all round him
+        var middle = hero + new Vector3(0, 0.6f, 0);
+        for (int j = 0; j < 14; j++)
         {
-            var spot = MemorySpot(2);
-            var halo = Glow(new DiskElement("SpomienkaSlnkoKruh") { InnerRadius = 0, OuterRadius = 0.2f + 5.2f * m3, SweepAngle = 360, QualityX = 40, QualityY = 3, Gamma = -30 * t },
-                C(1f, 0.85f, 0.6f), 0.9f * m3, "OhnivyKruh.bmp", glow: 2.5f + 2 * Smooth(22, 23.2f, t));
-            Place(halo, spot - f * 0.2f);
-            PointZ(halo, -f);
-            scene.Add(halo);
-            Canvas("SpomienkaSlnko", spot, -f, 6f * (0.3f + 0.7f * m3), 6f * (0.3f + 0.7f * m3), "SnSlnko.bmp", 0.97f * m3, 0.3f, 1.1f, -12 * t, 1 + 1.5f * Smooth(21.5f, 23.2f, t));
+            float on = Window(t, CutMemory1 + 0.12f * j, CutMemory1 + 0.9f + 0.12f * j, MemoriesGone - 0.1f * (j % 5), MemoriesGone + 0.8f);
+            float y = 1 - 2 * (j + 0.5f) / 14, rr = MathF.Sqrt(1 - y * y);
+            float phi = j * 2.39996f + (0.1f + 0.06f * Rnd(j, 1411)) * (t - CutMemory1) * (j % 2 == 0 ? 1 : -1);
+            var dir = Vector3.Normalize(new Vector3(rr * MathF.Cos(phi), 0.55f * y, rr * MathF.Sin(phi)));
+            float dist = 5.5f + 4.5f * Rnd(j, 1412) + 0.6f * Wave(t, 7 + 3 * Rnd(j, 1413), Rnd(j, 1414));
+            var at = middle + dir * dist;
+            // never right in front of the lens
+            var away = at - eye;
+            if (away.Length() < 3.2f) at = eye + Vector3.Normalize(away) * 3.2f;
+            float size = (4.5f + 3.5f * Rnd(j, 1415)) * (0.4f + 0.6f * on);
+            veils.Add(Canvas($"SpomienkaRoj{j}", at, middle - at, size, size, Take(MemoryOf(t, 0.5f * (j % 4)), j), 0.36f * on, 0.5f, j, 12 * MathF.Sin(0.4f * t + j), 1f));
         }
+
+        // see-through, so drawn from the farthest to the nearest
+        foreach (var veil in veils.OrderByDescending(v => Vector3.Distance(Pos(v), eye)))
+            scene.Add(veil);
     }
 
     /// <summary>
     /// A memory picture on a rippling sheet (a Bezier patch) at <paramref name="center"/>, facing <paramref name="facing"/>
-    /// (towards the viewer), turned by <paramref name="roll"/> degrees in its plane.
+    /// (towards the viewer), turned by <paramref name="roll"/> degrees in its plane; its picture morphs into the next.
     /// </summary>
-    private void Canvas(string name, Vector3 center, Vector3 facing, float w, float h, string tex, float alpha, float ripple, float phase, float roll, float glow = 1.1f)
+    private GroupElement Canvas(string name, Vector3 center, Vector3 facing, float w, float h, string tex, float alpha, float ripple, float phase, float roll, float glow = 1.1f)
     {
         var frame = new GroupElement(name);
         Place(frame, center);
@@ -443,11 +474,12 @@ internal sealed class Cosmos
             float dz = ripple * (MathF.Sin(2.6f * t + 5 * u + phase) * 0.6f + MathF.Sin(1.7f * t + 4 * v + 2 * phase) * 0.4f);
             return new Vector3((u - 0.5f) * w, (v - 0.5f) * h, dz);
         }, grid: 12);
-        turn.Add(Glow(sheet, C(1f, 1f, 1f), alpha, tex, glow));
+        var veil = Glow(sheet, C(1f, 1f, 1f), alpha, tex, glow);
+        veil.TextureMorph = true;
+        turn.Add(veil);
         frame.Add(turn);
-        scene.Add(frame);
+        return frame;
     }
-
     // ================================================================== the way on
 
     private void Opening()
@@ -459,7 +491,7 @@ internal sealed class Cosmos
         var group = new GroupElement("Vstup");
         Place(group, Way);
         var rim = Glow(new DiskElement("VstupOkraj") { InnerRadius = 0, OuterRadius = 0.05f + 2.7f * open, SweepAngle = 360, QualityX = 40, QualityY = 3 },
-            C(0.75f, 0.5f, 1f), 0.95f, "Portal.bmp", glow: 2.5f);
+            C(0.9f, 0.8f, 1f), 0.95f, "Ziara2.png", glow: 2.5f);
         var core = Glow(new DiskElement("VstupTma")
         {
             InnerRadius = 0, OuterRadius = 0.04f + 2.2f * open, SweepAngle = 360, QualityX = 40, QualityY = 3,

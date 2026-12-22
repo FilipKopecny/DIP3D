@@ -23,16 +23,13 @@ internal static class Textures
     [
         "Horec.bmp", "Hriby.bmp", "FialovyMramor.bmp", "TmaveDrevo.bmp", "DrsnyKamen.bmp", "SivyKamen.bmp",
         "Pieskovec.bmp", "Ryby.bmp", "Voda.bmp", "ModroRuzovyMramor.bmp", "ZelenyMramor.bmp",
-        // the warp tunnel's walls, and the astronaut's memories
-        "Paint001.bmp", "Paint002.bmp", "Paint006.bmp", "Paint016.bmp", "MFK.bmp", "oli.bmp",
     ];
 
-    public static void Generate(string dir, string originals)
+    /// <param name="given">The sample's folder, with the pictures added to it by hand (<see cref="Pictures.Given"/>).</param>
+    public static void Generate(string dir, string originals, string given)
     {
         foreach (var name in Originals)
             File.Copy(Path.Combine(originals, name), Path.Combine(dir, name), overwrite: true);
-        // on the CD with an upper-case extension
-        File.Copy(Path.Combine(originals, "Slnko.BMP"), Path.Combine(dir, "Slnko.bmp"), overwrite: true);
 
         Paint(dir, "Hmlovina.bmp", Nebula);
         Paint(dir, "Obor.bmp", GasGiant);
@@ -66,19 +63,20 @@ internal static class Textures
         Paint(dir, "Ovladac.bmp", ChestPanel);
         Foil(Path.Combine(originals, "Papier.bmp"), Path.Combine(dir, "Folia.bmp"));
         Emblem(Path.Combine(dir, "Znak.bmp"));
-        // through the portal: the tunnels, the cosmos, the figures and the memories
+        // through the portal: the tunnels, the cosmos, the figures (their parts: they are traced into nebulae) and
+        // the memories; the larger pictures with soft edges are PNGs (2.4)
         Paint(dir, "Snivy.bmp", Dreamy);
         Paint(dir, "Tma.bmp", Darkness);
-        Paint(dir, "Vesmir.bmp", DeepSpace);
-        Paint(dir, "Mrak.bmp", NebulaCloud);
-        Paint(dir, "Galaxia.bmp", Galaxy);
         Paint(dir, "Akrecia.bmp", AccretionDisk);
         Paint(dir, "OhnivyKruh.bmp", FlameRing);
         Paint(dir, "Tien.bmp", Shadow);
         Paint(dir, "Brada.bmp", Beard);
+        // the memories as the inner tunnel's lining
         Memory(Path.Combine(originals, "MFK.bmp"), Path.Combine(dir, "SnMFK.bmp"), 701, new Vector3(0.85f, 0.75f, 1f));
         Memory(Path.Combine(originals, "oli.bmp"), Path.Combine(dir, "SnOli.bmp"), 711, new Vector3(1f, 0.8f, 0.9f), 0.42f, 0.56f, 0.88f);
         Memory(Path.Combine(originals, "Slnko.BMP"), Path.Combine(dir, "SnSlnko.bmp"), 721, new Vector3(1f, 0.75f, 0.55f));
+        Pictures.Generate(dir, given, originals);
+        Apparitions.Generate(dir);
     }
 
     // ------------------------------------------------------------------ beyond the portal
@@ -104,45 +102,6 @@ internal static class Textures
         var c = new Vector3(0.02f, 0.015f, 0.04f) + new Vector3(0.16f, 0.07f, 0.26f) * MathF.Pow(n, 3.5f) * 2.4f;
         if (Hash((int)(u * 128), (int)(v * 128), 851) > 0.985f) c += new Vector3(0.35f, 0.3f, 0.45f);
         return c;
-    }
-
-    private static Vector3 DeepSpace(float u, float v)
-    {
-        // a sky full of dreamy nebulae and stars (sphere mapped: the poles fade to plain dark)
-        float poles = Kit.Smooth(0.03f, 0.22f, v) * (1 - Kit.Smooth(0.78f, 0.97f, v));
-        float n1 = Fbm(u, v, 2, 5, 861), n2 = Fbm(u, v, 4, 5, 871), n3 = Fbm(u, v, 3, 4, 881);
-        var c = new Vector3(0.015f, 0.01f, 0.05f);
-        c += new Vector3(0.55f, 0.18f, 0.62f) * MathF.Pow(n1, 2.2f) * 1.6f * poles;
-        c += new Vector3(0.1f, 0.45f, 0.62f) * MathF.Pow(n2, 2.8f) * 1.7f * poles;
-        c += new Vector3(0.95f, 0.55f, 0.35f) * MathF.Pow(MathF.Max(0, n3 - 0.45f), 2f) * 3f * poles;
-        // (no stars in it: stretched over the sky a texel is a streak; the stars are small glowing spheres)
-        return Vector3.Min(c * 0.8f, new Vector3(0.98f));
-    }
-
-    private static Vector3 NebulaCloud(float u, float v)
-    {
-        // a soft round puff of glowing gas, ragged at the rim (transparent beyond it); the element's colour tints it
-        float dx = u - 0.5f, dy = v - 0.5f, r = MathF.Sqrt(dx * dx + dy * dy) * 2;
-        float edge = 0.62f + 0.36f * Fbm(u, v, 4, 4, 901);
-        if (r > edge) return Clear;
-        float k = 1 - r / edge;
-        float n = Fbm(u, v, 6, 4, 911);
-        return new Vector3(0.25f + 0.7f * k * (0.55f + 0.45f * n)) * new Vector3(1f, 0.97f, 1f);
-    }
-
-    private static Vector3 Galaxy(float u, float v)
-    {
-        // a spiral galaxy seen face on: two arms of blue-white stars and pink knots round a warm core
-        float dx = u - 0.5f, dy = v - 0.5f, r = MathF.Sqrt(dx * dx + dy * dy) * 2, a = MathF.Atan2(dy, dx);
-        if (r > 0.98f) return Clear;
-        float arms = MathF.Pow(0.5f + 0.5f * MathF.Cos(2 * a - 7 * MathF.Log(r + 0.05f)), 3);
-        float fade = 1 - Kit.Smooth(0.45f, 0.98f, r);
-        float dust = 0.6f + 0.4f * Fbm(u, v, 10, 3, 921);
-        var c = new Vector3(0.6f, 0.72f, 1f) * arms * fade * dust * 1.9f;
-        c += new Vector3(1f, 0.82f, 0.6f) * MathF.Pow(1 - Kit.Smooth(0f, 0.3f, r), 2) * 1.1f;
-        if (Hash((int)(u * 128), (int)(v * 128), 931) > 0.93f) c += new Vector3(0.95f, 0.45f, 0.7f) * arms * fade;
-        if (c.X + c.Y + c.Z < 0.25f) return Clear;
-        return Vector3.Min(c, new Vector3(0.98f));
     }
 
     private static Vector3 AccretionDisk(float u, float v)

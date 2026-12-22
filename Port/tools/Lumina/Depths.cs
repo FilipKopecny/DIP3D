@@ -75,7 +75,8 @@ internal sealed class Depths
     /// <summary>How much daylight still reaches the swimmers: 1 under the surface, almost nothing in the canyon.</summary>
     private float Daylight => 1 - 0.93f * Smooth(7f, 18.5f, t);
 
-    private Rgba FogColour => Lerp(C(0.004f, 0.018f, 0.045f), C(0.06f, 0.3f, 0.4f), Daylight);
+    /// <summary>The water's colour; as the portal blazes up, its violet light fills the water round it.</summary>
+    private Rgba FogColour => Lerp(Lerp(C(0.004f, 0.018f, 0.045f), C(0.06f, 0.3f, 0.4f), Daylight), C(0.1f, 0.08f, 0.22f), 0.75f * Blaze);
 
     private static Rgba Lerp(Rgba a, Rgba b, float k) => C(Kit.Lerp(a.R, b.R, k), Kit.Lerp(a.G, b.G, k), Kit.Lerp(a.B, b.B, k), Kit.Lerp(a.A, b.A, k));
 
@@ -84,7 +85,7 @@ internal sealed class Depths
         // the water: fog thickening and darkening with depth, closing in at the very end
         scene.FogMode = FogMode.Linear;
         scene.FogColor = FogColour;
-        float close = 1 - 0.4f * Smooth(32.3f, 34f, t);
+        float close = 1 - 0.15f * Smooth(32.3f, 34f, t);
         scene.FogStart = (0.5f + 1.5f * Daylight) * close;
         scene.FogEnd = Kit.Lerp(10, 18, Daylight) * close;
 
@@ -581,7 +582,16 @@ internal sealed class Depths
             PointZ(vortex, -Vector3.UnitX);
             group.Add(vortex);
         }
-        group.Add(Light("SvetloPortal", new Vector3(-1.5f, 0, 0), Mul(C(0.6f, 0.55f, 1f), 1.8f * wake * pulse), linear: 0.25f, quadratic: 0.05f));
+        // and over them a swirl of dreamy light (Haluz1), brightening as it blazes up
+        var dream = Glow(new DiskElement("PortalSen")
+        {
+            InnerRadius = 0, OuterRadius = 1.62f, SweepAngle = 360, QualityX = 40, QualityY = 4,
+            RotationPermanent = true, RotationAngleZ = 360, RotationPeriod = 6 / (1 + 2 * Blaze),
+        }, C(1f, 1f, 1f), MathF.Min(1, 0.3f * wake + 0.6f * Blaze), "Ziara1.png", glow: 1.5f + Blaze + 2 * Flare);
+        Place(dream, new Vector3(-0.04f, 0, 0));
+        PointZ(dream, -Vector3.UnitX);
+        group.Add(dream);
+        group.Add(Light("SvetloPortal", new Vector3(-1.5f, 0, 0), Mul(C(0.6f, 0.55f, 1f), (1.8f + 1.2f * Blaze) * wake * pulse), linear: 0.25f, quadratic: 0.05f));
         scene.Add(group);
     }
 
@@ -658,8 +668,8 @@ internal sealed class Depths
         }
         // 34 .. 36.6 from the side: the portal blazes up and the creature goes in first
         if (t >= CutEntry - 0.5f && t <= CutSwim + 0.5f)
-            Add("KamVstup", Kit.Lerp(new Vector3(29.8f, -9.5f, 4.6f), new Vector3(30.3f, -9.7f, 4.1f), Smooth(CutEntry, CutSwim, t)),
-                Kit.Lerp(new Vector3(33.2f, -10.4f, 0.6f), new Vector3(33.8f, -10.5f, 0.1f), Smooth(CutEntry, CutSwim, t)), 52, CutEntry, CutSwim);
+            Add("KamVstup", Kit.Lerp(new Vector3(30.9f, -9.9f, 3.1f), new Vector3(31.4f, -10f, 2.6f), Smooth(CutEntry, CutSwim, t)),
+                Kit.Lerp(new Vector3(34f, -10.45f, 0.35f), new Vector3(34.3f, -10.55f, 0.1f), Smooth(CutEntry, CutSwim, t)), 54, CutEntry, CutSwim);
         // 36.6 .. 38.4 first person: he swims into the swirl
         // 38.4 .. 40 behind him: it takes him, white
 

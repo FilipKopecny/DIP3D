@@ -62,6 +62,10 @@ internal sealed partial class SceneRenderer : IDisposable
         public Vector4 Color;
         public Element? Material;
         public int Texture;
+
+        /// <summary>Texture morph (2.4): the texture blended in, and how much of it shows.</summary>
+        public int Texture2;
+        public float Morph;
         public bool SphereMap;
         public bool Overlay;
 
@@ -239,6 +243,7 @@ internal sealed partial class SceneRenderer : IDisposable
     private static void AssignSamplerUnits(ShaderProgram program)
     {
         program.Set("uTexture", 0);
+        program.Set("uTexture2", MorphUnit);
         program.Set("uAoTex", AoUnit);
         program.Set("uEnvMap", EnvUnit);
         for (int i = 0; i < ShaderProgram.MaxShadowLights; i++) program.Set($"uShadow{i}", ShadowUnit + i);
@@ -304,13 +309,24 @@ internal sealed partial class SceneRenderer : IDisposable
         }
         _shader.Set("uTextured", cmd.Texture != 0);
         _shader.Set("uSphereMap", cmd.SphereMap);
-        if (cmd.Texture != 0)
-        {
-            GL.ActiveTexture(TextureUnit.Texture0);
-            GL.BindTexture(TextureTarget.Texture2D, cmd.Texture);
-        }
+        BindTextures(_shader, cmd);
         foreach (var r in cmd.Ranges)
             GL.DrawArrays(ToGl(r.Mode), r.First, r.Count);
+    }
+
+    /// <summary>Binds a command's texture and, in a texture morph, the texture blended in (2.4).</summary>
+    private static void BindTextures(ShaderProgram program, DrawCommand cmd)
+    {
+        if (cmd.Texture == 0) return;
+        float morph = cmd.Texture2 != 0 ? cmd.Morph : 0f;
+        program.Set("uMorph", morph);
+        if (morph > 0)
+        {
+            GL.ActiveTexture(TextureUnit.Texture0 + MorphUnit);
+            GL.BindTexture(TextureTarget.Texture2D, cmd.Texture2);
+        }
+        GL.ActiveTexture(TextureUnit.Texture0);
+        GL.BindTexture(TextureTarget.Texture2D, cmd.Texture);
     }
 
     private static Vector4 ToVec(Rgba c) => new(c.R, c.G, c.B, c.A);
@@ -433,6 +449,11 @@ internal sealed partial class SceneRenderer : IDisposable
         };
         if (e.HasTexture && options.ResolveTexture(e.Texture!) is { } path)
             cmd.Texture = Textures.Get(path, options.TextureSize);
+        if (cmd.Texture != 0 && e.MorphAmount > 0 && e.MorphTexture is { } morph && options.ResolveTexture(morph) is { } morphPath)
+        {
+            cmd.Texture2 = Textures.Get(morphPath, options.TextureSize);
+            cmd.Morph = cmd.Texture2 != 0 ? Math.Clamp(e.MorphAmount, 0f, 1f) : 0f;
+        }
         BuildShape(e, cmd.Ranges, lines);
         if (cmd.Ranges.Count > 0) _commands.Add(cmd);
 

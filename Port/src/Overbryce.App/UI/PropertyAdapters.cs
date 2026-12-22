@@ -158,7 +158,7 @@ public static class TextureFileEditor
     {
         var dlg = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Choose texture (stretched to 128x128; pure white = transparent)",
+            Title = "Choose texture (a BMP is stretched to the texture size; pure white = transparent unless a PNG has alpha)",
             Filter = "Bitmaps (*.bmp)|*.bmp|Images (*.bmp;*.png;*.jpg;*.gif)|*.bmp;*.png;*.jpg;*.jpeg;*.gif|All files|*.*",
             InitialDirectory = BaseDirectory ?? "",
             FileName = current != null ? Path.GetFileName(current) : "",

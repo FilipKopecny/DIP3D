@@ -18,7 +18,7 @@ CheckOrient();
 if (args.Length == 3 && args[0] == "--preview")
 {
     Directory.CreateDirectory(args[2]);
-    Textures.Generate(args[2], originals);
+    Textures.Generate(args[2], originals, output);
     Kit.ResetUnwrap();
     var preview = new Animation("Lumina " + args[1]) { Fps = 25 };
     preview.Modern.ClassicTextureLight = false;
@@ -39,7 +39,7 @@ if (args.Length == 3 && args[0] == "--preview")
 }
 
 var clock = Stopwatch.StartNew();
-Textures.Generate(output, originals);
+Textures.Generate(output, originals, output);
 Console.WriteLine($"Textures written to {output} ({clock.ElapsedMilliseconds} ms)");
 
 // pass 1: where the cameras are and what they look at, without the new flora

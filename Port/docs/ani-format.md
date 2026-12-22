@@ -182,15 +182,22 @@ Element  := "Element"  state  path  key=value*
 | | `shadows` | 0/1 | 1 | the element casts shadows; on a light, the light casts shadows |
 | | `roughness` (2.2) | float 0..1 | 0 | glossy reflection, frosted glass |
 | | `absorption` (2.2) | float ≥ 0 | 0 | absorption in glass per scene unit, tinted by the diffuse colour |
+| | `morph` (2.4) | 0/1 | 0 | texture morph: between two key states the texture blends into the next key state's texture; off, it switches at the next key state as in 1998 |
 | `Element` on a light | `lightRadius` (2.2) | float ≥ 0 | 0 | size of the light, for soft shadows |
 | `Element` on a camera | `aperture`, `focus` (2.2) | float ≥ 0, float ≥ 0.01 | 0, 10 | depth of field: lens size and focus distance |
-
 | `Element` on a camera | `near`, `far` (2.4) | float > 0 | 0.1, 100 | clipping distances (the original's fixed values) |
 | `Element` on a polygon mesh | `mesh` (2.4) | id | – | the mesh in the mesh file, see below |
-| `Textures` (2.4) | `size` | int 16..4096 | 128 | the resolution textures are stretched to (128 like the original) |
+| `Textures` (2.4) | `size` | int 16..4096 | 128 | the resolution bitmap textures are stretched to (128 like the original); see below for other pictures |
 | `Meshes` (2.4) | `file` | file name | `name.meshes` | the mesh file next to the animation |
 
 A key that belongs to another element type (`lightRadius` on a sphere, say) is kept and written back, but not applied.
+
+### Texture files
+
+- **Bitmaps** (`.bmp`, `.dib`), as in 1998: stretched to the `Textures` size (128 by default) with nearest neighbour. Pure white is see-through when alpha blending is on.
+- **Other pictures** (2.4: PNG, JPEG, GIF, TIFF): they keep their own detail. The size is the power of two that holds the picture's larger side, at least the `Textures` size and at most 4096. They are scaled smoothly.
+- **A PNG with an alpha channel** keeps its alpha: soft edges, smoke, glows. A picture without one follows the bitmap rule: pure white is see-through.
+- **Texture morph** (`morph=1`): both key states must have a texture, and the textures must differ. The blend follows the element's motion weights, so it is even through evenly spaced key states and eases at a stop state. Earlier versions keep the key and switch the texture at the key state.
 
 ### Polygon meshes (2.4)
 

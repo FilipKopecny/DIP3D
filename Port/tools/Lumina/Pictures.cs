@@ -1,0 +1,339 @@
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Numerics;
+using System.Runtime.InteropServices;
+
+namespace Lumina;
+
+/// <summary>
+/// A picture being made: colour and alpha per pixel as floats, the top row first. Saved as a PNG, which Overbryce 2.4
+/// loads at its own resolution with its alpha channel (soft edges, glows, smoke), unlike the 128 x 128 bitmaps.
+/// </summary>
+internal sealed class Picture
+{
+    public readonly int W, H;
+    public readonly Vector3[] Rgb;
+    public readonly float[] A;
+
+    public Picture(int w, int h)
+    {
+        W = w;
+        H = h;
+        Rgb = new Vector3[w * h];
+        A = new float[w * h];
+    }
+
+    public Vector3 this[int x, int y]
+    {
+        get => Rgb[y * W + x];
+        set => Rgb[y * W + x] = value;
+    }
+
+    /// <summary>A picture file stretched (smoothly) to <paramref name="w"/> x <paramref name="h"/>, cropped to the square
+    /// of side <paramref name="zoom"/> times its smaller side around (<paramref name="cx"/>, <paramref name="cy"/>) when asked.</summary>
+    public static Picture Load(string path, int w, int h, float cx = 0.5f, float cy = 0.5f, float zoom = 0)
+    {
+        using var src = new Bitmap(path);
+        var rect = new RectangleF(0, 0, src.Width, src.Height);
+        if (zoom > 0)
+        {
+            float side = zoom * MathF.Min(src.Width, src.Height);
+            rect = new RectangleF(cx * src.Width - side / 2, cy * src.Height - side / 2, side, side);
+        }
+        using var scaled = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+        using (var g = Graphics.FromImage(scaled))
+        {
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            using var wrap = new ImageAttributes();
+            wrap.SetWrapMode(WrapMode.TileFlipXY);
+            g.DrawImage(src, new Rectangle(0, 0, w, h), rect.X, rect.Y, rect.Width, rect.Height, GraphicsUnit.Pixel, wrap);
+        }
+        var p = new Picture(w, h);
+        var data = scaled.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+        var row = new byte[w * 4];
+        for (int y = 0; y < h; y++)
+        {
+            Marshal.Copy(data.Scan0 + y * data.Stride, row, 0, row.Length);
+            for (int x = 0; x < w; x++)
+            {
+                p.Rgb[y * w + x] = new Vector3(row[x * 4 + 2], row[x * 4 + 1], row[x * 4]) / 255f;
+                p.A[y * w + x] = 1;
+            }
+        }
+        scaled.UnlockBits(data);
+        return p;
+    }
+
+    /// <summary>From a traced picture (32-bit BGRA, the top row first).</summary>
+    public static Picture FromBgra(byte[] bgra, int w, int h)
+    {
+        var p = new Picture(w, h);
+        for (int i = 0; i < w * h; i++)
+        {
+            p.Rgb[i] = new Vector3(bgra[i * 4 + 2], bgra[i * 4 + 1], bgra[i * 4]) / 255f;
+            p.A[i] = 1;
+        }
+        return p;
+    }
+
+    public void Save(string path)
+    {
+        using var bmp = new Bitmap(W, H, PixelFormat.Format32bppArgb);
+        var data = bmp.LockBits(new Rectangle(0, 0, W, H), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+        var row = new byte[W * 4];
+        for (int y = 0; y < H; y++)
+        {
+            for (int x = 0; x < W; x++)
+            {
+                var c = Vector3.Clamp(Rgb[y * W + x], Vector3.Zero, Vector3.One);
+                row[x * 4] = (byte)MathF.Round(c.Z * 255);
+                row[x * 4 + 1] = (byte)MathF.Round(c.Y * 255);
+                row[x * 4 + 2] = (byte)MathF.Round(c.X * 255);
+                row[x * 4 + 3] = (byte)MathF.Round(Math.Clamp(A[y * W + x], 0, 1) * 255);
+            }
+            Marshal.Copy(row, 0, data.Scan0 + y * data.Stride, row.Length);
+        }
+        bmp.UnlockBits(data);
+        bmp.Save(path, ImageFormat.Png);
+    }
+
+    /// <summary>Luminance of every pixel.</summary>
+    public float[] Luma() => Rgb.Select(c => 0.3f * c.X + 0.55f * c.Y + 0.15f * c.Z).ToArray();
+
+    /// <summary>A separable Gaussian blur of a channel of <paramref name="w"/> x <paramref name="h"/> values (clamped at the borders).</summary>
+    public static float[] Blur(float[] src, int w, int h, float sigma)
+    {
+        var k = Kernel(sigma);
+        int r = k.Length / 2;
+        var tmp = new float[src.Length];
+        var dst = new float[src.Length];
+        Parallel.For(0, h, y =>
+        {
+            for (int x = 0; x < w; x++)
+            {
+                float s = 0;
+                for (int i = -r; i <= r; i++) s += k[i + r] * src[y * w + Math.Clamp(x + i, 0, w - 1)];
+                tmp[y * w + x] = s;
+            }
+        });
+        Parallel.For(0, h, y =>
+        {
+            for (int x = 0; x < w; x++)
+            {
+                float s = 0;
+                for (int i = -r; i <= r; i++) s += k[i + r] * tmp[Math.Clamp(y + i, 0, h - 1) * w + x];
+                dst[y * w + x] = s;
+            }
+        });
+        return dst;
+    }
+
+    public static Vector3[] Blur(Vector3[] src, int w, int h, float sigma)
+    {
+        var r = Blur(src.Select(c => c.X).ToArray(), w, h, sigma);
+        var g = Blur(src.Select(c => c.Y).ToArray(), w, h, sigma);
+        var b = Blur(src.Select(c => c.Z).ToArray(), w, h, sigma);
+        return Enumerable.Range(0, src.Length).Select(i => new Vector3(r[i], g[i], b[i])).ToArray();
+    }
+
+    private static float[] Kernel(float sigma)
+    {
+        int r = Math.Max(1, (int)MathF.Ceiling(sigma * 3));
+        var k = new float[2 * r + 1];
+        float sum = 0;
+        for (int i = -r; i <= r; i++) sum += k[i + r] = MathF.Exp(-i * i / (2 * sigma * sigma));
+        for (int i = 0; i < k.Length; i++) k[i] /= sum;
+        return k;
+    }
+
+    /// <summary>The colour at (u, v) in 0..1 (bilinear, clamped).</summary>
+    public Vector3 Sample(float u, float v)
+    {
+        float x = Math.Clamp(u * W - 0.5f, 0, W - 1.001f), y = Math.Clamp(v * H - 0.5f, 0, H - 1.001f);
+        int x0 = (int)x, y0 = (int)y;
+        float fx = x - x0, fy = y - y0;
+        return Vector3.Lerp(Vector3.Lerp(this[x0, y0], this[x0 + 1, y0], fx), Vector3.Lerp(this[x0, y0 + 1], this[x0 + 1, y0 + 1], fx), fy);
+    }
+}
+
+/// <summary>The 2.4 pictures of the chapters beyond the portal: glows, memories, the figures (see <see cref="Apparitions"/>).</summary>
+internal static class Pictures
+{
+    /// <summary>The pictures added to the sample by hand (next to Lumina.ani): the paintings at a higher resolution and two dreamy glows.</summary>
+    public static readonly string[] Given =
+    [
+        "Paint001.jpg", "Paint002.jpg", "Paint006.jpg", "Paint012.jpg", "Paint016.jpg", "Haluz1.JPG", "Haluz2.JPG",
+        // photographs from the mountains, for the memories
+        "__FurkotskyStit1.jpg", "__MlynickaDolina1.jpg", "___MyVelHincPleso.jpg", "___TemnosmrecinskePlesa.jpg",
+    ];
+
+    /// <summary>The memories, as the pictures that flow through each of the three flashes: the mountains, friends, the sun.</summary>
+    public static readonly string[][] Memories =
+    [
+        ["SnMFK0.png", "SnFurkot.png", "SnMFK1.png", "SnMlynicka.png"],
+        ["SnOli0.png", "SnHincovo.png", "SnOli1.png", "SnTemno.png"],
+        ["SnSlnko0.png", "SnSlnko1.png"],
+    ];
+
+    public static void Generate(string dir, string given, string originals)
+    {
+        // (the given pictures are only sources: the scene uses what is made of them here)
+        foreach (var name in Given)
+            if (!File.Exists(Path.Combine(given, name))) throw new FileNotFoundException("A picture of the sample is missing.", Path.Combine(given, name));
+
+        // the warp tunnel's walls: the paintings, their borders feathered into the lining behind them, and the two
+        // swirls of light whole. As PNGs with an alpha channel, so that no white of theirs turns see-through.
+        foreach (var n in Paintings) Wall(Path.Combine(given, $"Paint{n}.jpg"), Path.Combine(dir, $"TunelMalba{n}.png"), 0.08f);
+        Wall(Path.Combine(given, "Haluz1.JPG"), Path.Combine(dir, "TunelSen.png"), 0);
+        Wall(Path.Combine(given, "Haluz2.JPG"), Path.Combine(dir, "TunelVir.png"), 0);
+        // the two glows of the far sky: the swirls of light on black, the black turned see-through
+        Glow(Path.Combine(given, "Haluz1.JPG"), Path.Combine(dir, "Ziara1.png"), 0.5f, 0.5f, 0.98f);
+        Glow(Path.Combine(given, "Haluz2.JPG"), Path.Combine(dir, "Ziara2.png"), 0.56f, 0.52f, 0.9f);
+        Soft(Path.Combine(dir, "Svit.png"));
+        // the memories: each in two dreamy takes, which flow into each other
+        Memory(Path.Combine(originals, "MFK.bmp"), Path.Combine(dir, "SnMFK0.png"), 701, new Vector3(0.85f, 0.78f, 1f), 0.5f, 0.5f, 1f, 0f);
+        Memory(Path.Combine(originals, "MFK.bmp"), Path.Combine(dir, "SnMFK1.png"), 705, new Vector3(0.7f, 0.9f, 1f), 0.42f, 0.45f, 0.72f, 0.7f);
+        Memory(Path.Combine(originals, "oli.bmp"), Path.Combine(dir, "SnOli0.png"), 711, new Vector3(1f, 0.82f, 0.92f), 0.42f, 0.56f, 0.88f, 0f);
+        Memory(Path.Combine(originals, "oli.bmp"), Path.Combine(dir, "SnOli1.png"), 715, new Vector3(0.95f, 0.9f, 0.75f), 0.45f, 0.62f, 0.62f, -0.6f);
+        Memory(Path.Combine(originals, "Slnko.BMP"), Path.Combine(dir, "SnSlnko0.png"), 721, new Vector3(1f, 0.78f, 0.58f), 0.5f, 0.5f, 1f, 0f);
+        Memory(Path.Combine(originals, "Slnko.BMP"), Path.Combine(dir, "SnSlnko1.png"), 725, new Vector3(1f, 0.65f, 0.75f), 0.5f, 0.42f, 0.7f, 0.8f);
+        Memory(Path.Combine(given, "__FurkotskyStit1.jpg"), Path.Combine(dir, "SnFurkot.png"), 731, new Vector3(0.8f, 0.85f, 1f), 0.47f, 0.5f, 0.95f, 0.3f);
+        Memory(Path.Combine(given, "__MlynickaDolina1.jpg"), Path.Combine(dir, "SnMlynicka.png"), 741, new Vector3(1f, 0.85f, 0.8f), 0.5f, 0.52f, 0.95f, -0.3f);
+        Memory(Path.Combine(given, "___MyVelHincPleso.jpg"), Path.Combine(dir, "SnHincovo.png"), 751, new Vector3(0.75f, 0.95f, 1f), 0.5f, 0.55f, 0.85f, 0.25f);
+        Memory(Path.Combine(given, "___TemnosmrecinskePlesa.jpg"), Path.Combine(dir, "SnTemno.png"), 761, new Vector3(0.9f, 1f, 0.85f), 0.5f, 0.55f, 0.95f, -0.25f);
+    }
+
+    /// <summary>The paintings (PaintNNN.jpg) on the tunnel's walls.</summary>
+    public static readonly string[] Paintings = ["001", "002", "006", "012", "016"];
+
+    /// <summary>A picture made square, opaque, its borders fading out over <paramref name="feather"/> of its side.</summary>
+    private static void Wall(string source, string target, float feather)
+    {
+        const int S = 512;
+        var p = Picture.Load(source, S, S);
+        for (int y = 0; y < S; y++)
+        for (int x = 0; x < S; x++)
+        {
+            float u = (x + 0.5f) / S, v = (y + 0.5f) / S, d = MathF.Min(MathF.Min(u, 1 - u), MathF.Min(v, 1 - v));
+            p.A[y * S + x] = feather > 0 ? Kit.Smooth(0, feather, d) : 1;
+        }
+        p.Save(target);
+    }
+
+    /// <summary>
+    /// A glow from a picture of light on black: its brightness becomes the alpha (the black see-through), the colour
+    /// is kept at full strength, and a soft ragged round edge fades it out, so the square never shows.
+    /// </summary>
+    private static void Glow(string source, string target, float cx, float cy, float zoom)
+    {
+        const int S = 512;
+        var p = Picture.Load(source, S, S, cx, cy, zoom);
+        var soft = new Picture(S, S);
+        var blurred = Picture.Blur(p.Rgb, S, S, 1.2f);
+        for (int y = 0; y < S; y++)
+        for (int x = 0; x < S; x++)
+        {
+            float u = (x + 0.5f) / S, v = (y + 0.5f) / S, dx = (u - 0.5f) * 2, dy = (v - 0.5f) * 2, r = MathF.Sqrt(dx * dx + dy * dy);
+            float edge = 0.78f + 0.18f * Fbm(u, v, 5, 4, 1501);
+            var c = blurred[y * S + x];
+            float m = MathF.Max(c.X, MathF.Max(c.Y, c.Z));
+            float a = Kit.Smooth(0.03f, 0.75f, m) * (1 - Kit.Smooth(edge * 0.55f, edge, r));
+            soft[x, y] = m > 1e-3f ? c / MathF.Max(m, 0.35f) : Vector3.Zero;
+            soft.A[y * S + x] = a;
+        }
+        soft.Save(target);
+    }
+
+    /// <summary>A soft round glow: white in the middle, fading to nothing (a sun's light, a star's glare).</summary>
+    private static void Soft(string target)
+    {
+        const int S = 256;
+        var p = new Picture(S, S);
+        for (int y = 0; y < S; y++)
+        for (int x = 0; x < S; x++)
+        {
+            float dx = (x + 0.5f) / S * 2 - 1, dy = (y + 0.5f) / S * 2 - 1, r = MathF.Sqrt(dx * dx + dy * dy);
+            p[x, y] = Vector3.One;
+            p.A[y * S + x] = MathF.Pow(MathF.Max(0, 1 - r), 2.2f) * (1 - Kit.Smooth(0.9f, 1f, r));
+        }
+        p.Save(target);
+    }
+
+    /// <summary>
+    /// A memory: the old photograph (128 x 128) brought up to 512 smoothly and a little blurred, so it is a haze and not
+    /// pixels; more colour, a tint, a bloom of its own light; inside a ragged cloud of an edge that fades to nothing.
+    /// <paramref name="swirl"/> turns it round its middle, more towards the rim.
+    /// </summary>
+    private static void Memory(string source, string target, int seed, Vector3 tint, float cx, float cy, float zoom, float swirl)
+    {
+        const int S = 512;
+        // the middle square of the photograph (the 1998 ones are square already); the larger photographs blurred a
+        // little less, the 128 x 128 ones enough not to show their pixels
+        var src = Picture.Load(source, S, S, 0.5f, 0.5f, 1f);
+        using (var size = Image.FromFile(source))
+            src = Blurred(src, Math.Min(size.Width, size.Height) > 200 ? 1.1f : 1.6f);
+        var bloom = Picture.Blur(src.Rgb.Select(c => Vector3.Max(Vector3.Zero, c - new Vector3(0.55f)) * 2.2f).ToArray(), S, S, 14);
+        var dst = new Picture(S, S);
+        for (int y = 0; y < S; y++)
+        for (int x = 0; x < S; x++)
+        {
+            float u = (x + 0.5f) / S, v = (y + 0.5f) / S, dx = (u - 0.5f) * 2, dy = (v - 0.5f) * 2, r = MathF.Sqrt(dx * dx + dy * dy);
+            float edge = 0.72f + 0.24f * Fbm(u, v, 4, 5, seed);
+            float a = (swirl + 0.5f * Sq(r) * (Fbm(u, v, 3, 3, seed + 3) - 0.5f) * 2) * Sq(Math.Min(r, 1));
+            float su = cx + zoom * (dx * MathF.Cos(a) - dy * MathF.Sin(a)) / 2, sv = cy + zoom * (dx * MathF.Sin(a) + dy * MathF.Cos(a)) / 2;
+            var c = src.Sample(su, sv);
+            int bi = Math.Clamp((int)(sv * S), 0, S - 1) * S + Math.Clamp((int)(su * S), 0, S - 1);
+            // colour and contrast (the old photographs are hazy), lifted shadows, the tint, its own glow
+            float grey = (c.X + c.Y + c.Z) / 3;
+            c = Vector3.Clamp(new Vector3(0.5f) + (Vector3.Lerp(new Vector3(grey), c, 1.4f) - new Vector3(0.5f)) * 1.15f, Vector3.Zero, Vector3.One);
+            c = Vector3.Lerp(c, Vector3.One, 0.07f) * Vector3.Lerp(Vector3.One, tint, 0.55f) + bloom[bi] * 0.6f;
+            float rim = Kit.Smooth(edge * 0.45f, edge, r);
+            c = Vector3.Lerp(c, tint, rim * 0.6f);
+            dst[x, y] = Vector3.Min(c, new Vector3(1f));
+            // a long soft fall-off, thinned by wisps, so that the picture melts into the sky with no rim
+            float fade = 1 - Kit.Smooth(edge * 0.2f, edge, r);
+            dst.A[y * S + x] = fade * fade * Math.Min(1f, 0.6f + 0.6f * Fbm(u, v, 6, 4, seed + 7));
+        }
+        dst.Save(target);
+    }
+
+    private static Picture Blurred(Picture p, float sigma)
+    {
+        var q = new Picture(p.W, p.H);
+        Picture.Blur(p.Rgb, p.W, p.H, sigma).CopyTo(q.Rgb, 0);
+        Array.Fill(q.A, 1f);
+        return q;
+    }
+
+    private static float Sq(float x) => x * x;
+
+    // tileable value noise, like the painters'
+    private static float Hash(int x, int y, int seed) => Kit.Rnd(x * 7919 + y, seed);
+
+    private static float Noise(float x, float y, int p, int seed)
+    {
+        int x0 = (int)MathF.Floor(x), y0 = (int)MathF.Floor(y);
+        float fx = x - x0, fy = y - y0;
+        fx = fx * fx * (3 - 2 * fx);
+        fy = fy * fy * (3 - 2 * fy);
+        int Mod(int a) => ((a % p) + p) % p;
+        return Kit.Lerp(Kit.Lerp(Hash(Mod(x0), Mod(y0), seed), Hash(Mod(x0 + 1), Mod(y0), seed), fx),
+            Kit.Lerp(Hash(Mod(x0), Mod(y0 + 1), seed), Hash(Mod(x0 + 1), Mod(y0 + 1), seed), fx), fy);
+    }
+
+    public static float Fbm(float u, float v, int baseFreq, int octaves, int seed)
+    {
+        float sum = 0, amp = 0.5f, norm = 0;
+        int f = baseFreq;
+        for (int o = 0; o < octaves; o++)
+        {
+            sum += amp * Noise(u * f, v * f, f, seed + o * 17);
+            norm += amp;
+            amp *= 0.5f;
+            f *= 2;
+        }
+        return sum / norm;
+    }
+}

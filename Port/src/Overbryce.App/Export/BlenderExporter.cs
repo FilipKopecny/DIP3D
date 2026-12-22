@@ -630,25 +630,36 @@ internal sealed class BlenderExporter
 
     // ================================================================== textures
 
-    /// <summary>Converts a texture like the renderer loads it: 128 x 128 (or the animation's texture size), pure white texels transparent.</summary>
+    /// <summary>
+    /// Converts a texture like the renderer loads it: 128 x 128 (or the animation's texture size), pure white texels
+    /// transparent; a PNG with its own resolution and alpha channel.
+    /// </summary>
     private static void ConvertTexture(string source, string target, int size)
     {
-        using var bitmap = new Bitmap(source);
-        using var scaled = new Bitmap(size, size, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-        using (var g = Graphics.FromImage(scaled))
+        var (rgba, n) = Rendering.TextureCache.Load(source, size);
+        using var image = new Bitmap(n, n, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        var data = image.LockBits(new Rectangle(0, 0, n, n), ImageLockMode.WriteOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        try
         {
-            g.InterpolationMode = size > Animation.ClassicTextureSize && (bitmap.Width > size || bitmap.Height > size)
-                ? InterpolationMode.HighQualityBilinear : InterpolationMode.NearestNeighbor;
-            g.PixelOffsetMode = PixelOffsetMode.Half;
-            g.DrawImage(bitmap, new Rectangle(0, 0, size, size));
-        }
-        for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
+            var row = new byte[n * 4];
+            for (int y = 0; y < n; y++)
             {
-                var c = scaled.GetPixel(x, y);
-                if (c.R == 255 && c.G == 255 && c.B == 255) scaled.SetPixel(x, y, Color.FromArgb(0, 255, 255, 255));
+                int src = (n - 1 - y) * n * 4; // the loaded texture has the bottom row first
+                for (int x = 0; x < n * 4; x += 4)
+                {
+                    row[x] = rgba[src + x + 2];
+                    row[x + 1] = rgba[src + x + 1];
+                    row[x + 2] = rgba[src + x];
+                    row[x + 3] = rgba[src + x + 3];
+                }
+                System.Runtime.InteropServices.Marshal.Copy(row, 0, data.Scan0 + y * data.Stride, row.Length);
             }
-        scaled.Save(target, ImageFormat.Png);
+        }
+        finally
+        {
+            image.UnlockBits(data);
+        }
+        image.Save(target, ImageFormat.Png);
     }
 
     private string? FindTexture(string name)
@@ -669,6 +680,8 @@ internal sealed class BlenderExporter
         string name = _animation.Name;
         if (_animation.Scenes.Any(s => s.X != 0 || s.Y != 0 || s.Z != 0 || s.Alpha != 0 || s.Beta != 0 || s.Gamma != 0))
             _warnings.Add("Key states with a transform of their own: that transform is ignored.");
+        if (_animation.Scenes.Any(s => s.Descendants().Any(e => e.TextureMorph)))
+            _warnings.Add("Texture morphs: each key state's own texture is exported, without the blend between them.");
 
         Sample();
         log?.Invoke($"Sampled {_animation.Scenes.Count} key states: {_order.Count} elements ({clock.ElapsedMilliseconds} ms)");

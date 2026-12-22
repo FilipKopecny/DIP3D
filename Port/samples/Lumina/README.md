@@ -8,7 +8,7 @@ The creature then leads him across the moon, which is covered in jungle: groves 
 
 The creature swims into the portal first, in a flash. He follows, pulled into its swirl, and everything turns white. A space-time tunnel unfolds out of the white and drags them in: its walls undulate, lined with the paintings from the 1998 samples, and the two tumble and slide down it wildly until it spits them out into outer space.
 
-There, among dreamy nebulae, galaxies and a quasar, two enormous shadowy figures fill the sky: a dancer with four arms in a ring of fire, after Shiva Nataraja in his cosmic dance, and the creator as an old bearded man leaning out of the clouds. The creator points at the astronaut, and three flashes show him his memories, made dreamy and surreal from the 1998 photographs `MFK`, `oli` and `Slnko`. Then the dancer's hand and the creator's finger show him the way on: a dark opening, which draws him into a second tunnel. Its walls carry his memories, which fade one by one, until he drifts alone in an unknown void.
+There, under the night sky of the opening with far swirls of light and a quasar, two enormous figures of glowing gas fill the sky: a dancer with four arms in a ring of fire, after Shiva Nataraja in his cosmic dance, and the creator as an old bearded man leaning out of the clouds. The creator points at the astronaut, and three flashes flood him with memories: blurred, dreamy photographs, the 1998 `MFK`, `oli` and `Slnko` and four more from the mountains, drifting all round him and melting into one another. Then the dancer's hand and the creator's finger show him the way on: a dark opening, which draws him into a second tunnel. Its walls carry his memories, which fade one by one, until he drifts alone in an unknown void.
 
 ![The astronaut waves at the creature in the crystal grove](../../docs/images/lumina-meeting.png)
 
@@ -17,7 +17,7 @@ There, among dreamy nebulae, galaxies and a quasar, two enormous shadowy figures
 | ![The planetary system](../../docs/images/lumina-system.png) | ![The lander shoots past the camera](../../docs/images/lumina-flyby.png) |
 | ![Arrival at Lumina](../../docs/images/lumina-arrival.png) | ![The crane-out](../../docs/images/lumina-finale.png) |
 | ![The creature beckons from the sea](../../docs/images/lumina-shore.png) | ![The portal in the canyon wall](../../docs/images/lumina-portal.png) |
-| ![The space-time tunnel](../../docs/images/lumina-warp.png) | ![The cosmic dancer in his ring of fire](../../docs/images/lumina-dancer.png) |
+| ![The space-time tunnel](../../docs/images/lumina-warp.png) | ![The creator, a nebula, points at the astronaut](../../docs/images/lumina-creator.png) |
 | ![A memory: the sunset becomes a sun](../../docs/images/lumina-memory.png) | ![The inner ride, lined with memories](../../docs/images/lumina-inner.png) |
 
 The [contact sheet](../../docs/images/lumina-contact-sheet.png) has sixteen stills, from the opening to the inner ride.
@@ -58,21 +58,21 @@ dotnet run --project src\Overbryce.App -- samples\Lumina\Lumina.ani --frames out
 | 107–112 | `KamLuc` | Over his shoulder: the lamp lights the anemones and starfish on the canyon floor |
 | 112–115.5 | `KamPrilba` | First person: the portal comes into view in the canyon wall, the creature beside it |
 | 115.5–121 | `KamPortal` | They stop in front of the portal; the creature nods towards it |
-| 121–123.6 | `KamVstup` | From the side: the portal blazes up, sparks spiral into it, and the creature swims round it and in, with a flash |
+| 121–123.6 | `KamVstup` | From close beside it: the portal blazes up and its violet light fills the water, sparks spiral into it, and the creature swims round it and in, with a flash |
 | 123.6–125.4 | `KamPrilba` | First person: he stretches out like a diver and is pulled into the swirl |
 | 125.4–127 | `KamPortal` | From behind: he vanishes in a second flash, and everything turns white |
-| 127–130.5 | `KamRozvin` | Out of the white, in a dreamy space: the tunnel unfolds, and the two shoot into its mouth |
-| 130.5–134.5 | `KamTunel` | Chasing them down the undulating tunnel; the walls are tiles of the 1998 paintings, turning |
+| 127–130.5 | `KamRozvin` | Out of the white, from a swirl of light in a dark dreamy space: the tunnel unfolds right beside them, its mouth ringed with light, and the two shoot in |
+| 130.5–134.5 | `KamTunel` | Chasing them down the undulating tunnel; the walls are the 1998 paintings over swirling light, turning, and the far tunnel sinks into a violet haze |
 | 134.5–137.5 | `KamPrilba` | First person: sliding down the tunnel behind the creature |
 | 137.5–140.8 | `KamPred` | From ahead: they tumble free, head over heels |
 | 140.8–143.5 | `KamTunel` | Chasing them again, now in a corkscrew; light grows at the end |
 | 143.5–145 | `KamPrilba` | First person: into the light, white |
 | 145–149.5 | `KamVyvrh` | Outer space: the tunnel's mouth spits them out, tumbling, and closes behind them |
-| 149.5–154.5 | `KamZjavenie` | The camera tilts up from them to the dancer, enormous, dancing in his ring of fire |
+| 149.5–154.5 | `KamZjavenie` | The camera tilts up from them to the dancer, enormous, condensing out of the sky as a nebula and dancing in his ring of fire |
 | 154.5–158 | `KamPrilba` | First person: he turns to the creator, who opens his eyes and points at him |
-| 158–161.5 | `KamSpomienka` | A flash and a ray from the finger: the first memory, the mountains, on a rippling sheet, and a little planet wrapped in them |
-| 161.5–165 | `KamKruh` | The second memory: the friend above the valley, in pictures circling round him |
-| 165–168.5 | `KamSlnko` | The third: the sunset becomes a sun in a ring of fire; he reaches out to it; a last flash ends the memories |
+| 158–161.5 | `KamSpomienka` | A flash and a ray from the finger: the first memory, the mountains, unfolds before him, and veils of memories gather all round him |
+| 161.5–165 | `KamKruh` | The second memory: friends in the mountains; the veils turn to it one after another as they drift round him |
+| 165–168.5 | `KamSlnko` | The third: the sunset becomes a sun, glowing; he reaches out to it; a last flash ends the memories |
 | 168.5–173.5 | `KamSmer` | Wide: a dark opening appears below the dancer's hand, the creator's ray points at it, and the creature stays behind and waves |
 | 173.5–176.5 | `KamVtah` | Close behind him: the opening draws him in, and all goes dark |
 | 176.5–180.5 | `KamTunel2` | The inner ride: a dark tunnel lined with his memories drags him on, limp and turning |
@@ -89,8 +89,14 @@ Under water the clear colour would show through the fog, so a large sphere in th
 Beyond the portal come three more worlds: the warp tunnel (`Tunel…` key states), outer space (`Vesmir…`) and the inner ride (`Vnutro…`). Each starts one frame after the last key state of the world before, behind a white or black veil (a small glowing sphere around the active camera). Both key states at each cut are motion boundaries, as at the dive, and the scene's own values ease there too, so the fog of one world does not overshoot towards the next.
 
 - **The tunnels** are rings of segments along a centre line that undulates in time. Each segment has two layers: an inner ring of flat tiles with the paintings (a cone would stretch a picture once round it) and an outer cone with a dreamy texture. The layers turn in opposite directions. The riders slide along the centre line, rolled round it.
-- **Outer space** is hundreds of units across, so its cameras set the 2.4 far plane (`CameraElement.Far`) to 460. The sky sphere travels with the camera, as in the opening. The nebulae are textured disks facing the place, with ragged transparent edges.
-- **The figures** are built at about human size from cones between joints, which are computed for every key state, so they move. The dancer sways, swings his raised leg and his flying locks, and shakes his drum. The creator breathes, his beard and hair drift, and his arm comes up to point. `Kit.Scale` then makes them about thirty times larger. They are made of a smoky, starry shadow texture that glows faintly and lets a little of the sky through; gold, flame and light pick out the ornaments, the eyes and the hands.
+- **The warp tunnel** opens right by the swirl the portal lets them out of, and its mouth hardly moves while the rest undulates. A glowing torus round the mouth hides the ends of the tiles. The paintings are a little see-through and feathered at their borders, so the swirling lining shows through them. Inside, a deep violet fog swallows the far tunnel.
+- **Outer space** is hundreds of units across, so its cameras set the 2.4 far plane (`CameraElement.Far`) to 460. It has the opening's sky: the same nebula sphere travelling with the camera and small twinkling stars. Far swirls of light (`Ziara1`, `Ziara2`, made from the two Haluz pictures) turn slowly behind the figures.
+- **The figures** are nebulae in the shapes of two 3D figures:
+  - The 3D figures are built at about human size from cones between joints. `Kit.Scale` makes them about thirty times larger.
+  - The generator ray-traces each pose from where the astronaut floats: 16 poses of the dance, and the creator resting, pointing at the astronaut and pointing at the way on, each in two breaths.
+  - Each render becomes a picture of glowing gas (`SivaHmla00`–`15`, `StvHmla00`–`21`): the shape blurred into a soft violet body with a glowing rim and a haze, the figure's own fire and gold shining through dimly, a few stars inside.
+  - In the film each figure is one rectangle facing the astronaut, with *texture morph* on, so the poses flow into each other between key states. A larger, fainter echo of an earlier pose trails behind it.
+- **The memories** come over him as a swarm of see-through veils all round him, at different distances, drifting and rippling. The sky shows through them. The memory of the moment stands large in front of him. Every veil morphs from picture to picture of its memory, and at each flash the veils turn to the next memory one after another.
 
 ## Hierarchical motion
 
@@ -112,7 +118,7 @@ Most of the motion comes from nested groups. Each group rotates about its parent
 - **Under water:** the astronaut swims in `AstroRigV` (position) › `AstroSmer` (heading) › `AstroSklon` (pitch) › `Astronaut`, which puts the glove eleven levels down.
 - **Beyond the portal:** the astronaut rides in `AstroRigW` (position) › `AstroOs` (his axes along the tunnel) › `AstroKotrmelec` (somersault and roll) › `Astronaut`; the creature in `TvorRigW` › `TvorOs` › `Tvor`.
 - **The figures:** `Siva` (place) › `SivaSmer` (turned to the astronaut) › `SivaTelo`, dozens of limbs and ornaments, with the ring of fire `SivaKruh` turning behind him. `Stvoritel` › `StvoritelSmer` › `StvoritelSklon` (leaning out) › `StvoritelTelo`.
-- **The memories** are Bezier sheets that ripple, in a group turned to face the viewer (`Kit.Orient`).
+- **The memories** are Bezier sheets that ripple, in a group turned to face the viewer (`Kit.Orient`). They are see-through, so they are added from the farthest to the nearest.
 
 Key states are 0.04 to 1 s apart, closer where the motion is fast, 505 in all. Overbryce's time-aware Catmull-Rom spline fills in the nearly 4,800 frames in between.
 
@@ -143,8 +149,11 @@ None were downloaded. They come from two sources:
   - `FialovyMramor` and `ZelenyMramor` (the creature)
   - `SivyKamen`, `DrsnyKamen` and `Pieskovec` (rocks)
   - `Folia`: the lander's gold foil, tinted from `Papier`
-  - `Paint001`, `Paint002`, `Paint006` and `Paint016` (the paintings on the warp tunnel's walls)
-  - `MFK`, `oli` and `Slnko` (the memories, made dreamy: see below)
+  - `MFK`, `oli` and `Slnko` (the memories and the inner tunnel's lining, made dreamy: see below)
+- **Pictures added to this folder by hand** (the generator only reads them):
+  - `Paint001`, `Paint002`, `Paint006`, `Paint012` and `Paint016` (JPEG): the paintings of the 1998 samples at a higher resolution, on the warp tunnel's walls (`TunelMalba…`);
+  - `Haluz1` and `Haluz2` (JPEG): swirls of neon light, the warp tunnel's lining and collar (`TunelSen`, `TunelVir`) and the far glows of space (`Ziara1`, `Ziara2`);
+  - four photographs from the mountains (`__FurkotskyStit1`, `__MlynickaDolina1`, `___MyVelHincPleso`, `___TemnosmrecinskePlesa`): more memories (`SnFurkot`, `SnMlynicka`, `SnHincovo`, `SnTemno`).
 - **Painted by `tools/Lumina`** with tileable value noise:
   - sky and moon: the nebula, the gas giant and its rings, the moon surface and the moss;
   - astronaut and lander: the suit, visor, chest panel, hull panels, mission badge and flame;
@@ -152,10 +161,12 @@ None were downloaded. They come from two sources:
   - fauna and effects: the crystals, the manta wings, the jellyfish and the dust;
   - the jungle and the sea: the undergrowth (`Podrast`), the ocean, the moon seen from afar with its jungle and ocean (`PovrchMore`);
   - the depths: the seabed, the canyon rock, kelp, fish, starfish, the portal's swirl and the lamp's beam;
-  - beyond the portal: the dreamy marbling (`Snivy`), the dark (`Tma`), deep space (`Vesmir`), nebula clouds (`Mrak`), a galaxy, the quasar's disk (`Akrecia`), the ring of fire (`OhnivyKruh`), the figures' shadow (`Tien`) and the beard (`Brada`);
-  - the memories (`SnMFK`, `SnOli`, `SnSlnko`): each photograph in a ragged oval, gently swirled, with more colour and contrast, washed into a tint at the rim and transparent beyond it.
+  - beyond the portal: the dark (`Tma`), the quasar's disk (`Akrecia`) and a soft glow (`Svit`);
+  - the 3D figures' materials, which their pictures are rendered from: the dreamy marbling (`Snivy`), the ring of fire (`OhnivyKruh`), the shadow (`Tien`) and the beard (`Brada`). The film itself does not use them;
+  - the figures as nebulae (`SivaHmla…`, `StvHmla…`), see above;
+  - the memories (`SnMFK0`/`1`, `SnOli0`/`1`, `SnSlnko0`/`1` and the four photographs): each picture blurred and enlarged to 512 pixels, gently swirled, with more colour and a bloom of its own light, tinted, and fading into the sky through a long, wispy edge. Each 1998 photograph comes in two takes, which morph into each other. The inner tunnel's lining keeps the 2.3 versions (`SnMFK`, `SnOli`, `SnSlnko`).
 
-Pure white is transparent in Overbryce. The fern, flower, badge, ring and dust textures use it for their outlines.
+Pure white is transparent in Overbryce. The fern, flower, badge, ring and dust textures use it for their outlines. The 2.4 pictures are PNGs with an alpha channel instead, with soft edges, and keep their own resolution (512 pixels).
 
 ## Regenerating
 
@@ -174,6 +185,8 @@ The scene is described in code, in [tools/Lumina](../../tools/Lumina):
 | `Warp.cs` | The space-time tunnel and the ride down it |
 | `Cosmos.cs` | Outer space: the sky, the figures, the memories and the way on |
 | `Figures.cs` | The cosmic dancer and the creator, as limbs between computed joints |
+| `Apparitions.cs` | The figures as nebulae: their poses ray-traced and turned into pictures of gas |
+| `Pictures.cs` | The 2.4 pictures: the tunnel's walls, the glows and the memories, made from the pictures in this folder |
 | `Inner.cs` | The inner ride and the void |
 | `Culling.cs` | Leaves out scenery that no camera sees |
 | `Kit.cs` | Helpers for materials, placement on the moon, camera aiming and easing curves |

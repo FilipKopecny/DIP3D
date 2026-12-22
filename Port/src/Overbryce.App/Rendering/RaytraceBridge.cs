@@ -82,7 +82,10 @@ internal sealed class RaytraceBridge(Func<string, string?> resolveTexture)
         try
         {
             if (resolveTexture(name) is { } path)
-                image = new TextureImage(TextureCache.LoadPixels(path, _textureSize), _textureSize);
+            {
+                var (rgba, size) = TextureCache.Load(path, _textureSize);
+                image = new TextureImage(rgba, size);
+            }
         }
         catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or OutOfMemoryException or ExternalException)
         {

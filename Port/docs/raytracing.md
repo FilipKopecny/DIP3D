@@ -64,7 +64,7 @@ Overbryce.Raytrace      scene compiler, BVH, shapes, shading, sampling, film, po
 Overbryce.App           UI and OpenGL; RaytraceBridge connects the tracer to views, export and textures
 ```
 
-`Overbryce.Raytrace` needs only `Overbryce.Core` and .NET itself: no OpenGL, no WinForms and no new packages. Textures reach it through a delegate; the App decodes them with the same rules as the OpenGL views (stretched to 128×128, pure white transparent).
+`Overbryce.Raytrace` needs only `Overbryce.Core` and .NET itself: no OpenGL, no WinForms and no new packages. Textures reach it through a delegate; the App decodes them with the same rules as the OpenGL views (bitmaps stretched to 128×128 with pure white transparent; other pictures at their own resolution, a PNG with its alpha). A texture morph blends the two textures the same way.
 
 ### Geometry
 

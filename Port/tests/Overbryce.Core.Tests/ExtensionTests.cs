@@ -180,6 +180,20 @@ public class ExtensionTests
     }
 
     [Fact]
+    public void Texture_morph_round_trips_and_is_off_by_default()
+    {
+        var a = Sample();
+        Assert.DoesNotContain("morph=", AniFile.Serialize(a));
+        Chrome(a.Scenes[1]).TextureMorph = true;
+        string text = AniFile.Serialize(a);
+        Assert.Contains("morph=1", text);
+        var b = AniFile.Parse(text);
+        Assert.True(Chrome(b.Scenes[1]).TextureMorph);
+        Assert.False(Chrome(b.Scenes[0]).TextureMorph);
+        Assert.Equal(text, AniFile.Serialize(b));
+    }
+
+    [Fact]
     public void Default_ray_tracing_values_add_nothing_to_the_file()
     {
         var a = Sample();

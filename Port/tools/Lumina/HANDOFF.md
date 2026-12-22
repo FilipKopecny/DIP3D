@@ -21,6 +21,13 @@ For the session that writes the next chapter of Lumina. Read this first, then [s
   - outer space with dreamy nebulae, galaxies, quasars and enormous shadowy God-like figures: Shiva Nataraja in his cosmic dance, and a classic bearded God;
   - flashes of memories, dreamy and surreal, made from `MFK`, `oli` and `Slnko`;
   - a second tunnel, and an inner ride into an unknown void.
+- **A polish pass followed** (the user's review):
+  - The portal entry keeps the lighting of the shots before it.
+  - The warp tunnel opens at the teleport, with a glowing collar over the tiles' ends and a violet fog inside.
+  - Outer space has the opening's sky.
+  - The figures are blurred nebulae rendered from the 3D figures, with texture morph between poses.
+  - The memories are see-through veils all round him.
+  - The user added pictures to `samples/Lumina` for it: the paintings as JPEGs at a higher resolution, two neon swirls (`Haluz1`, `Haluz2`) and four mountain photographs. `Pictures.cs` makes the 2.4 pictures from them; the scene uses only what it makes.
 - **First person:** 13 of the 70 new seconds are through the helmet (about 1/5).
 - **The next chapter starts at 190.6 s,** in the void (`Inner.cs`, the `KamPrazdno` shot). The astronaut drifts alone, small and far from the camera, lit by a soft violet light; the black veil closes over the last second. The creature stayed behind in outer space, by the second tunnel's entrance (`Cosmos.cs`, `Pair()`).
 - **The film is generated, not edited by hand.** All of it is C# in `tools/Lumina`, and running the tool rewrites `samples/Lumina/Lumina.ani` and every texture.
@@ -29,7 +36,7 @@ For the session that writes the next chapter of Lumina. Read this first, then [s
 
 - Commit only when asked, with a sensible message. Never push unless asked.
 - Deploy only when asked. A deploy is the zip in `out\` and the folder `out\dist\Overbryce`.
-- Download nothing without asking. Lumina's textures are painted in code or taken from `DIP/SCENES`, and the README says so.
+- Download nothing without asking. Lumina's textures are painted in code, taken from `DIP/SCENES`, or made from the pictures the user put in `samples/Lumina`, and the README says so.
 - Before each commit the build must have 0 warnings and all tests must pass.
 - `kaggle/CLAUDE.md` belongs to another project and does not apply here.
 
@@ -62,8 +69,10 @@ The tool prints the number of colonies and plants, the route lengths, the number
 - **A group rotates first, then translates.** A joint is a translated group with a rotated group inside it, and that is how all the rigs are built (see "Hierarchical motion" in the README).
 - **At most 8 lights in a key state.** A test checks this.
 - **Textures:**
-  - One texture per element, a BMP.
-  - Pure white texels are transparent: the outlines of the ferns, flowers, badge and rings use this.
+  - One texture per element.
+  - A BMP is stretched to 128×128. Pure white texels are transparent: the outlines of the ferns, flowers, badge and rings use this.
+  - Since 2.4 a PNG or JPEG keeps its own resolution (up to 4096), and a PNG its alpha channel. The 2.4 pictures in `Pictures.cs` and `Apparitions.cs` are 256–512 pixel PNGs with soft alpha.
+  - *Texture morph* (`Element.TextureMorph`, new in 2.4): the texture blends into the next key state's texture, following the motion weights. The figures and the memories use it.
   - A torus's texture is sphere-mapped and follows the view, so a spinning torus looks still. Use textured disks for anything that spins.
 - **Far plane:** 100 by default. The opening's sky sphere travels with its camera for this reason. Since 2.4 a camera can set its own `Near` and `Far`; outer space uses `Far = 460` on every camera, the helmet's included.
 - **Fog:** `scene.FogMode`, `FogColor`, `FogStart` and `FogEnd`, per key state. Beyond the fog the black clear colour shows through, so `Depths` puts a large glowing sphere in the fog's colour around everything (`HlbkaPozadie`).
@@ -103,6 +112,8 @@ Inside `Compose()`:
 - `Tunnel.cs`: a tunnel along a centre line `Center(s, t)` with a radius `Radius(s, t)`. `At(s, t)` gives its frame, `Point(s, t, phi, rho)` a point in it, and `Build` its walls, layer by layer (`Panels > 0` makes a ring of flat tiles, so a painting is not stretched).
 - `Riders.cs`: `Astronaut(...)` and `Creature(...)` place the two in any frame (`Kit.Orient`), `Float` and `Superman` are poses, and `Veil` is the white or black sphere around the camera at the cuts.
 - `Figures.cs`: the dancer and the creator, built from `Limb` cones between joints computed per key state.
+- `Apparitions.cs`: the figures as nebulae. Each pose is ray-traced (`Overbryce.Raytrace`) from where the astronaut floats, in colour and as a mask, and turned into a picture of gas. In the film each figure is a rectangle at `DancerFrame` or `CreatorFrame`, facing the astronaut (`Axes`). If you move a figure or the astronaut's resting place, the pictures follow on the next run.
+- `Pictures.cs`: the 2.4 pictures made from the ones in `samples/Lumina`: the tunnel's walls, the far glows and the memories. `Pictures.Memories` lists which pictures flow through each memory.
 
 **Steps for a new chapter.** If it is a new world, for example in the void:
 
@@ -128,6 +139,8 @@ dotnet run --project tools\Lumina -c Release -- --preview cosmos $env:TEMP\lumin
 - **File size.** `Lumina.ani` is saved zipped (`animation.Compressed = true` in `Program.cs`): 8 MB, holding 48 MB of text. The tool prints both sizes. GitHub warns above 50 MB and refuses files above 100 MB. Keep culling and key-state density in mind, and report the size. The text, not the zip, is what the editor parses on every open.
 - **Rendering speed.** The jungle shots render at about 10 fps, so the editor plays them slower than real time. Rendering to frames is unaffected.
 - **A picture upside down or mirrored** on a Bezier sheet: check the photographs in a still, against the original. The memory sheets in `Cosmos.cs` (`Canvas`) had to be flipped.
+- **Card edges and white holes.** A JPEG has no alpha channel, so its pure white turns see-through and makes ragged holes. Make a PNG with alpha from it (`Pictures.Wall`), feathered at its borders if its edges would show.
+- **See-through layers out of order.** Translucent elements are drawn in the order they are added: add them from the farthest to the nearest, as the memory veils are sorted.
 - **Lighting.** Lumina is lit for the modern renderer's HDR (`ClassicTextureLight = false`). Check every new shot in both looks: classic is the default, Ctrl+M or `--modern` switches.
 
 ## Checking your work: you must look at it

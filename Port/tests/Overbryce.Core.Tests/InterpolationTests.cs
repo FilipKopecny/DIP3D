@@ -103,6 +103,63 @@ public class InterpolationTests
         Assert.False(MathF.Abs(a.Evaluate(0.9f)!.FogEnd - 20) < 0.01f);
     }
 
+    private static Animation Morphing(bool morph, params (float t, string texture)[] keys)
+    {
+        var a = new Animation();
+        foreach (var (t, texture) in keys)
+        {
+            var s = new Scene { AniTime = t };
+            s.Add(new RectangleElement("Obraz") { Texture = texture, TextureMorph = morph });
+            a.Scenes.Add(s);
+        }
+        return a;
+    }
+
+    private static Element Obraz(Animation a, float t) => a.Evaluate(t)!.FindChild("Obraz")!;
+
+    [Fact]
+    public void Texture_morph_blends_into_the_next_key_states_texture_and_flows_through_a_chain()
+    {
+        var a = Morphing(true, (0, "A.png"), (1, "B.png"), (2, "C.png"), (3, "D.png"));
+        // the in-between frames show the next texture fading in
+        var mid = Obraz(a, 1.5f);
+        Assert.Equal("B.png", mid.Texture);
+        Assert.Equal("C.png", mid.MorphTexture);
+        Assert.Equal(0.5f, mid.MorphAmount, 3);
+        // evenly spaced key states: the blend runs at a constant rate, without pausing at the key states
+        Assert.Equal(0.25f, Obraz(a, 1.25f).MorphAmount, 3);
+        Assert.Equal(0.75f, Obraz(a, 1.75f).MorphAmount, 3);
+        Assert.InRange(Obraz(a, 1.999f).MorphAmount, 0.99f, 1f);
+        // at a key state the element is that key state's own
+        var key = Obraz(a, 2);
+        Assert.Equal("C.png", key.Texture);
+        Assert.Null(key.MorphTexture);
+        // the same texture twice: nothing to blend
+        a.Scenes[2].FindChild("Obraz")!.Texture = "B.png";
+        Assert.Null(Obraz(a, 1.5f).MorphTexture);
+    }
+
+    [Fact]
+    public void Without_texture_morph_the_texture_switches_at_the_key_state_as_in_1998()
+    {
+        var a = Morphing(false, (0, "A.bmp"), (1, "B.bmp"), (2, "C.bmp"));
+        var mid = Obraz(a, 1.5f);
+        Assert.Equal("B.bmp", mid.Texture);
+        Assert.Null(mid.MorphTexture);
+        Assert.Equal(0f, mid.MorphAmount);
+        Assert.Equal("C.bmp", Obraz(a, 2).Texture);
+    }
+
+    [Fact]
+    public void Texture_morph_eases_at_a_stop_state()
+    {
+        var a = Morphing(true, (0, "A.png"), (1, "B.png"), (2, "C.png"));
+        a.Scenes[1].FindChild("Obraz")!.MotionBoundary = true;
+        // starts from rest: well behind the even rate at first, half way in the middle
+        Assert.InRange(Obraz(a, 1.1f).MorphAmount, 0f, 0.06f);
+        Assert.InRange(Obraz(a, 1.5f).MorphAmount, 0.3f, 0.7f);
+    }
+
     [Fact]
     public void Missing_counterpart_does_not_pull_back_to_the_first_state()
     {

@@ -22,7 +22,21 @@ internal sealed class Material
     public TextureImage? Texture;
     public bool SphereMap;
 
+    /// <summary>Texture morph (2.4): the texture blended in, and how much of it shows (0 = none).</summary>
+    public TextureImage? Texture2;
+    public float Morph;
+
     public bool Glass => Ior > 1 && Alpha < 0.999f;
+
+    /// <summary>Whether the texture (or the one blended in) has see-through texels.</summary>
+    public bool CutsHoles => Texture is { HasTransparentTexels: true } || (Morph > 0 && Texture2 is { HasTransparentTexels: true });
+
+    /// <summary>The texture colour at (s, t), blended with the morph texture as the shader does.</summary>
+    public Vector4 Sample(float s, float t)
+    {
+        var c = Texture!.Sample(s, t);
+        return Morph > 0 && Texture2 != null ? Vector4.Lerp(c, Texture2.Sample(s, t), Morph) : c;
+    }
 }
 
 internal sealed class Instance
@@ -398,7 +412,7 @@ internal static class SceneCompiler
                 Inverse = inverse,
                 WorldBounds = box,
                 CastsShadows = e.CastsShadows,
-                AlphaTest = options.AlphaBlend && mat.Texture is { HasTransparentTexels: true },
+                AlphaTest = options.AlphaBlend && mat.CutsHoles,
                 Encloses = encloses,
                 Convex = e is SphereElement or BoxElement or RectangleElement or TriangleElement or DiskElement,
                 DrawOrder = instances.Count,
@@ -502,12 +516,17 @@ internal static class SceneCompiler
 
     private static Material CompileMaterial(Element e, RaytraceOptions options, Dictionary<string, TextureImage?> textures)
     {
-        TextureImage? tex = null;
-        if (e.HasTexture && !textures.TryGetValue(e.Texture!, out tex))
+        TextureImage? Load(string name)
         {
-            tex = options.Textures(e.Texture!);
-            textures[e.Texture!] = tex;
+            if (!textures.TryGetValue(name, out var image))
+            {
+                image = options.Textures(name);
+                textures[name] = image;
+            }
+            return image;
         }
+        TextureImage? tex = e.HasTexture ? Load(e.Texture!) : null;
+        TextureImage? tex2 = tex != null && e.MorphAmount > 0 && e.MorphTexture != null ? Load(e.MorphTexture) : null;
         return new Material
         {
             Ambient = Rgb(e.Ambient),
@@ -523,6 +542,8 @@ internal static class SceneCompiler
             Roughness = Math.Clamp(e.Roughness, 0f, 1f),
             Absorption = Math.Max(0, e.Absorption),
             Texture = tex,
+            Texture2 = tex2,
+            Morph = tex2 != null ? Math.Clamp(e.MorphAmount, 0f, 1f) : 0f,
             SphereMap = e is TorusElement,
         };
     }

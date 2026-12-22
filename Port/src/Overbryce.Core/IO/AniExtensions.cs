@@ -88,6 +88,7 @@ public static class AniExtensions
         BoolKey<Element>("shadows", e => e.CastsShadows, (e, v) => e.CastsShadows = v, true),
         FloatKey<Element>("roughness", e => e.Roughness, (e, v) => e.Roughness = Math.Clamp(v, 0f, 1f), 0f),
         FloatKey<Element>("absorption", e => e.Absorption, (e, v) => e.Absorption = Math.Max(0f, v), 0f),
+        BoolKey<Element>("morph", e => e.TextureMorph, (e, v) => e.TextureMorph = v, false),
     ];
 
     private static readonly Key<Element>[] LightKeys =

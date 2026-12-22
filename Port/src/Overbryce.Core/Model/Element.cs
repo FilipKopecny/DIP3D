@@ -61,9 +61,24 @@ public abstract class Element
     [Category("1 General"), DisplayName("Draw style"), Description("Filled or wire-frame rendering in the shaded view.")]
     public DrawStyle DrawStyle { get; set; } = DrawStyle.Fill;
 
-    [Category("1 General"), DisplayName("Texture"), Description("128x128 bitmap mapped onto the element (empty = no texture). Pure white texels are transparent when alpha blending is on.")]
+    [Category("1 General"), DisplayName("Texture"), Description("Bitmap mapped onto the element (empty = no texture), stretched to the animation's texture resolution (128 x 128 like 1998). Pure white texels are transparent when alpha blending is on. A PNG keeps its own resolution and its alpha channel (2.4).")]
     [Editor("Overbryce.App.UI.TextureFileEditor, Overbryce", "System.Drawing.Design.UITypeEditor, System.Drawing")]
     public string? Texture { get; set; }
+
+    /// <summary>
+    /// Texture morph (new in 2.4): in the frames up to the next key state the texture blends into that key state's
+    /// texture, on the same spline as the motion. Off: the texture switches at the key state, as in 1998.
+    /// </summary>
+    [Category("1 General"), DisplayName("Texture morph"), Description("The texture blends into the next key state's texture in the frames between them (new in 2.4). Off = it switches at the next key state, as in 1998.")]
+    public bool TextureMorph { get; set; }
+
+    /// <summary>In an in-between frame of a texture morph: the texture blended in (null otherwise).</summary>
+    [Browsable(false)]
+    public string? MorphTexture { get; internal set; }
+
+    /// <summary>In an in-between frame of a texture morph: how much of <see cref="MorphTexture"/> shows, 0..1.</summary>
+    [Browsable(false)]
+    public float MorphAmount { get; internal set; }
 
     // ------------------------------------------------------------------ placement
 
@@ -210,6 +225,7 @@ public abstract class Element
         Name = source.Name;
         DrawStyle = source.DrawStyle;
         Texture = source.Texture;
+        TextureMorph = source.TextureMorph;
         X = source.X; Y = source.Y; Z = source.Z;
         Alpha = source.Alpha; Beta = source.Beta; Gamma = source.Gamma;
         Specular = source.Specular; Diffuse = source.Diffuse; Ambient = source.Ambient; Emission = source.Emission;
@@ -272,6 +288,21 @@ public abstract class Element
         if (Roughness <= NegligibleSurface) Roughness = 0f;
         if (Absorption <= NegligibleSurface) Absorption = 0f;
         if (MathF.Abs(Glow - 1f) <= NegligibleSurface) Glow = 1f;
+
+        // texture morph (2.4): the next key state's texture fades in. The blend runs from 0 to 1 over the
+        // segment as a straight line would through evenly spaced key states, so a chain of morphs flows
+        // without pausing at each key state; "stop at this state" eases it like the motion.
+        MorphTexture = null;
+        MorphAmount = 0f;
+        if (TextureMorph && HasTexture && next.HasTexture && !string.Equals(Texture, next.Texture, StringComparison.OrdinalIgnoreCase))
+        {
+            float amount = Math.Clamp(w.Interpolate(-1f, 0f, 1f, 2f), 0f, 1f);
+            if (amount > 0f)
+            {
+                MorphTexture = next.Texture;
+                MorphAmount = amount;
+            }
+        }
 
         ApplyPermanentMotion(time);
     }

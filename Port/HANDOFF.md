@@ -105,7 +105,7 @@ dotnet run --project src\Overbryce.App -c Release -- "..\DIP\SCENES\NewAni.ani"
   - An element is matched across key states **by its name**, and every numeric attribute is interpolated with the time-aware Catmull-Rom spline.
   - *Stop at this state* (`MotionBoundary`) and permanent rotation/orbit are per element.
   - See `docs/animation-model.md`.
-- **Transforms:** a group rotates first, then translates. Elements and groups have no scale. One texture per element, as a BMP, where pure white is transparent. At most 8 lights and 8 cameras, one camera active.
+- **Transforms:** a group rotates first, then translates. Elements and groups have no scale. One texture per element. A BMP is stretched to the texture size (128) and its pure white is transparent; since 2.4 a PNG or JPEG keeps its resolution and a PNG its alpha, and *texture morph* blends a texture into the next key state's (see `docs/ani-format.md`, "Texture files"). At most 8 lights and 8 cameras, one camera active.
 - **File format:**
   - The 1998 part must stay readable by the original program.
   - Everything newer goes into the extension block after `KoniecAnimacie`. Its keys are written only when they differ from the default, so a file with nothing new has no block.

@@ -39,7 +39,8 @@ internal sealed class Warp
     {
         Center = (s, t) =>
         {
-            float a = 0.65f + 0.55f * Smooth(9, 15, t);           // it undulates harder and harder
+            // it undulates harder and harder; its mouth, by the portal, hardly moves
+            float a = (0.65f + 0.55f * Smooth(9, 15, t)) * (0.1f + 0.9f * Smooth(0, 14, s));
             return new Vector3(s,
                 a * (3.2f * MathF.Sin(0.1f * s - 0.8f * t) + 1.4f * MathF.Sin(0.23f * s + 0.5f * t + 1)),
                 a * (3.6f * MathF.Sin(0.07f * s - 0.6f * t + 2) + 1.2f * MathF.Sin(0.29f * s - 1.1f * t)));
@@ -48,13 +49,15 @@ internal sealed class Warp
         Segment = 2f,
     };
 
-    private static readonly string[] Paintings = ["Paint001.bmp", "Paint002.bmp", "Paint006.bmp", "Paint016.bmp"];
 
-    private static readonly Tunnel.Layer[] Walls =
+    /// <summary>
+    /// The walls (also of the tunnel's end in outer space): a lining of swirling light (Haluz1), turning one way, and
+    /// in front of it the paintings, a little see-through so that the swirls glow through them, turning the other way.
+    /// </summary>
+    internal static readonly Tunnel.Layer[] Walls =
     [
-        // the paintings on the inside, turning slowly one way; the marbled lining behind them the other way
-        new("TunelMalba", 1f, i => Paintings[(i + i / 6) % 4], i => Pastel(i / 6, 0.97f), SpinPerSecond: 16, Panels: 6),
-        new("TunelSen", 1.25f, _ => "Snivy.bmp", i => Pastel(i + 2, 0.85f), SpinPerSecond: -24),
+        new("TunelSen", 1.25f, _ => "TunelSen.png", _ => C(0.6f, 0.55f, 0.7f), SpinPerSecond: -24),
+        new("TunelMalba", 1f, i => $"TunelMalba{Pictures.Paintings[(i + i / 6) % Pictures.Paintings.Length]}.png", i => Pastel(i / 6, 0.55f), Alpha: 0.85f, SpinPerSecond: 16, Panels: 6),
     ];
 
     private static Rgba Pastel(int i, float v) => (i % 4) switch
@@ -136,16 +139,17 @@ internal sealed class Warp
 
     private void Compose()
     {
-        // the haze: far outside, close and lilac inside, and white towards the end
+        // the haze: thin outside; inside a deep violet dusk that swallows the far tunnel, white towards the end
         scene.FogMode = FogMode.Linear;
         float end = Smooth(CutLast, Duration, t);
-        var haze = Inside ? Mix(C(0.88f, 0.82f, 0.98f), C(1f, 0.97f, 0.93f), end) : C(0.86f, 0.8f, 0.95f);
+        var haze = Inside ? Mix(C(0.13f, 0.07f, 0.22f), C(1f, 0.97f, 0.93f), end) : C(0.12f, 0.07f, 0.2f);
         scene.FogColor = haze;
-        scene.FogStart = Inside ? Kit.Lerp(8, 3, end) : 20;
-        scene.FogEnd = Inside ? Kit.Lerp(44, 20, end) : 95;
+        scene.FogStart = Inside ? Kit.Lerp(0.5f, 3, end) : 30;
+        scene.FogEnd = Inside ? Kit.Lerp(17, 20, end) : 300;
 
         Pair();
         Wall();
+        Collar();
         Lights();
         Source();
         Exit();
@@ -172,10 +176,24 @@ internal sealed class Warp
     /// <summary>The tunnel unfolds from its mouth, faster than they can fly.</summary>
     private float Open(float s) => Smooth(0.4f + s / 16, 1.0f + s / 16, t);
 
+    private void Collar()
+    {
+        // a ring of swirling light round the mouth: it hides the ends of the pictures and the lining
+        if (t > CutInside + 1) return;
+        var f = Tube.At(0, t);
+        float r = Tube.Radius(0, t) * Open(0);
+        var collar = Kit.Glow(new TorusElement("TunelObruc") { TubeRadius = 0.7f * Open(0), RingRadius = 1.1f * r, QualityX = 12, QualityY = 40 },
+            C(1f, 1f, 1f), 1f, "TunelVir.png", glow: 1.6f);
+        Place(collar, f.P);
+        PointZ(collar, -f.T);
+        collar.Gamma = 40 * t;
+        scene.Add(collar);
+    }
+
     private void Backdrop(Rgba haze)
     {
-        // the clear colour is black; everything beyond the tube must be the dreamy haze
-        var sky = Kit.Glow(new SphereElement("SnovePozadie") { Radius = 85, QualityX = 32, QualityY = 16, Alpha = -90 }, C(0.95f, 0.9f, 1f), tex: "Snivy.bmp");
+        // the clear colour is black; beyond the tube a dark dream of swirling light, which the haze inside hides
+        var sky = Kit.Glow(new SphereElement("SnovePozadie") { Radius = 85, QualityX = 32, QualityY = 16, Alpha = -90, Beta = 30 * t }, C(0.3f, 0.26f, 0.38f), tex: "TunelVir.png");
         Place(sky, Transforms.World(scene.ActiveCamera!).Translation);
         scene.Insert(0, sky);
     }
@@ -184,9 +202,16 @@ internal sealed class Warp
 
     private void Source()
     {
-        // where the portal let them out: a white star that fades once they are in
+        // where the portal let them out, right by the tunnel's mouth: a swirl of light round a white star, which
+        // closes once they are in
         if (t > 5) return;
-        var star = Kit.Glow(new SphereElement("Zdroj") { Radius = 0.7f, QualityX = 14, QualityY = 10 }, Mul(C(1f, 0.97f, 0.92f), 1 - Smooth(2.5f, 4.5f, t)), glow: 3);
+        float shut = 1 - Smooth(2.5f, 4.5f, t);
+        var swirl = Kit.Glow(new DiskElement("ZdrojVir") { InnerRadius = 0, OuterRadius = 0.2f + 2.6f * shut, SweepAngle = 360, QualityX = 40, QualityY = 3, Gamma = -90 * t },
+            C(1f, 1f, 1f), 0.95f, "Ziara2.png", glow: 2);
+        Place(swirl, Start - Vector3.UnitX * 0.3f);
+        PointZ(swirl, Vector3.Normalize(new Vector3(0.6f, 0.15f, 1)));
+        scene.Add(swirl);
+        var star = Kit.Glow(new SphereElement("Zdroj") { Radius = 0.7f, QualityX = 14, QualityY = 10 }, Mul(C(1f, 0.97f, 0.92f), shut), glow: 3);
         Place(star, Start);
         scene.Add(star);
         for (int k = 0; k < 6; k++)
@@ -200,7 +225,7 @@ internal sealed class Warp
         }
     }
 
-    private static readonly Vector3 Start = new(-15, 4, -5);
+    private static readonly Vector3 Start = new(-7, 1.4f, -0.5f);
 
     private void Exit()
     {
@@ -302,8 +327,8 @@ internal sealed class Warp
 
         // 0 .. 3.5 outside: the tube unfolds, they fall in from the light
         if (t <= CutInside + 0.5f)
-            Add("KamRozvin", Kit.Lerp(new Vector3(-7, 3.5f, 13), new Vector3(-5, 2.5f, 11), Smooth(0, CutInside, t)),
-                Kit.Lerp(new Vector3(-6, 2, -2), new Vector3(4, 0, -0.5f), Smooth(0.3f, 3.2f, t)), Vector3.UnitY, 55, 0, CutInside);
+            Add("KamRozvin", Kit.Lerp(new Vector3(-4.5f, 2.6f, 9.5f), new Vector3(-2.5f, 2f, 8f), Smooth(0, CutInside, t)),
+                Kit.Lerp(new Vector3(-4.5f, 0.9f, 0), new Vector3(3, 0, -0.3f), Smooth(0.3f, 3.2f, t)), Vector3.UnitY, 55, 0, CutInside);
         // 3.5 .. 7.5 and 13.75 .. 16.5 chasing them, rolling with his wall at the bottom of the picture
         if (t >= CutInside - 0.5f && t <= CutFirst + 0.5f || t >= CutChase - 0.5f && t <= CutLast + 0.5f)
         {

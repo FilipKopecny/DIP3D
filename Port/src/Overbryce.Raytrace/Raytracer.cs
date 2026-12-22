@@ -267,7 +267,7 @@ internal sealed class TraceContext
         if (mat.Texture != null)
         {
             var uv = mat.SphereMap ? SphereMap(dn, n) : sp.Uv;
-            tex = mat.Texture.Sample(uv.X, uv.Y);
+            tex = mat.Sample(uv.X, uv.Y);
         }
 
         // OpenGL lighting (the shading normal is not turned to the viewer: one-sided, as in the original)
@@ -497,7 +497,7 @@ internal sealed class TraceContext
         var m = inst.Mat;
         if (!_o.AlphaBlend && !m.Glass) return 1;
         float a = Math.Clamp(m.Alpha, 0f, 1f);
-        if (_o.AlphaBlend && m.Texture is { HasTransparentTexels: true } tex)
+        if (_o.AlphaBlend && m.CutsHoles)
         {
             shape.Surface(o, d, t, prim, bary, out var sp);
             Vector2 uv = sp.Uv;
@@ -507,7 +507,7 @@ internal sealed class TraceContext
                 var n = SafeNormalize(NormalToWorld(sp.N, inverse), -worldDir);
                 uv = SphereMap(SafeNormalize(worldDir, Vector3.UnitZ), n);
             }
-            a *= tex.Sample(uv.X, uv.Y).W;
+            a *= m.Sample(uv.X, uv.Y).W;
         }
         return a;
     }

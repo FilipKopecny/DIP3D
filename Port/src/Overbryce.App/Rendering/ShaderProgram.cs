@@ -157,6 +157,8 @@ internal static class SceneShader
         uniform bool uTextured;
         uniform bool uSphereMap;
         uniform sampler2D uTexture;
+        uniform sampler2D uTexture2;         // texture morph (2.4): blended in by uMorph
+        uniform float uMorph;
 
         uniform int uFogMode;                // 0 none, 1 linear, 2 exp, 3 exp2
         uniform vec4 uFogColor;
@@ -210,6 +212,13 @@ internal static class SceneShader
             vec3 r = reflect(normalize(vEyePos), normalize(vEyeNormal));
             float m = 2.0 * sqrt(r.x * r.x + r.y * r.y + (r.z + 1.0) * (r.z + 1.0));
             return r.xy / max(m, 1e-6) + 0.5;
+        }
+
+        vec4 texel()
+        {
+            vec2 c = texCoord();
+            vec4 t = texture(uTexture, c);
+            return uMorph > 0.0 ? mix(t, texture(uTexture2, c), uMorph) : t;
         }
 
         float shadowTap(int slot, vec4 c)
@@ -284,14 +293,14 @@ internal static class SceneShader
         {
             if (uPass == 1)
             {
-                if (uTextured && uAlphaTest && texture(uTexture, texCoord()).a <= 0.004)
+                if (uTextured && uAlphaTest && texel().a <= 0.004)
                     discard;
                 fragColor = uColor;
                 return;
             }
             if (uPass == 2 || uPass == 3)
             {
-                if (uTextured && uAlphaTest && texture(uTexture, texCoord()).a <= 0.004)
+                if (uTextured && uAlphaTest && texel().a <= 0.004)
                     discard;
         #ifdef SHADOW_DEPTH
                 // only in the shadow variant: a shader that writes gl_FragDepth anywhere leaves the
@@ -355,7 +364,7 @@ internal static class SceneShader
             }
 
             if (uTextured)
-                color *= texture(uTexture, texCoord());   // GL_MODULATE
+                color *= texel();   // GL_MODULATE
 
             if (uAlphaTest && color.a <= 0.004)
                 discard;

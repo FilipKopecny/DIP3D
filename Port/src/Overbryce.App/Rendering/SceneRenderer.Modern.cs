@@ -23,6 +23,7 @@ internal sealed partial class SceneRenderer
     private const int EnvUnit = 2;
     private const int ShadowUnit = 3;
     private const int FocusUnit = ShadowUnit + ShaderProgram.MaxShadowLights; // 11
+    private const int MorphUnit = FocusUnit + 1;                              // the texture of a texture morph (2.4)
     private const float ShadowNear = 0.02f;
     private const float ProbeNear = 0.05f;
     private const float MaxRange = 100f;
@@ -395,11 +396,7 @@ internal sealed partial class SceneRenderer
         program.Set("uModel", cmd.Model);
         program.Set("uTextured", cmd.Texture != 0);
         program.Set("uSphereMap", cmd.SphereMap);
-        if (cmd.Texture != 0)
-        {
-            GL.ActiveTexture(TextureUnit.Texture0);
-            GL.BindTexture(TextureTarget.Texture2D, cmd.Texture);
-        }
+        BindTextures(program, cmd);
         foreach (var r in cmd.Ranges)
             GL.DrawArrays(ToGl(r.Mode), r.First, r.Count);
     }
