@@ -176,7 +176,7 @@ internal sealed class Warp
         float s = HeroS(t);
         // outside, the whole unfolded part; inside, from a little behind the camera to beyond the haze
         float from = Inside ? s - 8 : 0, to = Inside ? s + 30 : 62;
-        Tube.Build(scene, t, from, to, Inside ? Walls : WallsOutside, Open, sMax: ExitS);
+        Tube.Build(scene, t, from, to, Inside ? Walls : WallsOutside, Open, sMax: ExitS, eye: Inside ? Tube.At(HeroS(t), t).P : null);
     }
 
     /// <summary>The tunnel unfolds from its mouth, faster than they can fly.</summary>

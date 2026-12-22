@@ -8,7 +8,7 @@ The creature then leads him across the moon, which is covered in jungle: groves 
 
 The creature swims into the portal first, in a flash. He follows, pulled into its swirl, and everything turns white. A space-time tunnel unfolds out of the white and drags them in: its walls undulate, lined with the paintings from the 1998 samples, and the two tumble and slide down it wildly until it spits them out into outer space.
 
-There, under the night sky of the opening with far swirls of light and a quasar, two enormous figures of glowing gas fill the sky: a dancer with four arms in a ring of fire, after Shiva Nataraja in his cosmic dance, and the creator as an old bearded man leaning out of the clouds. The creator points at the astronaut, and three flashes flood him with memories: blurred, dreamy photographs, the 1998 `MFK`, `oli` and `Slnko` and four more from the mountains, drifting all round him and melting into one another. Then the dancer's hand and the creator's finger show him the way on: a dark opening, which draws him into a second tunnel. Its walls carry his memories, which fade one by one, until he drifts alone in an unknown void.
+There, under the night sky of the opening with far nebulae, milky galaxies and a quasar, two enormous figures of glowing gas fill the sky: a dancer with four arms in a ring of fire, after Shiva Nataraja in his cosmic dance, and the creator as an old bearded man leaning out of the clouds. The creator points at the astronaut, and three flashes flood him with memories: blurred, dreamy photographs, the 1998 `MFK`, `oli` and `Slnko` and four more from the mountains, drifting all round him and melting into one another. Then the dancer's hand and the creator's finger show him the way on: a dark opening, which draws him into a second tunnel. Its walls carry his memories, which fade one by one, until he drifts alone in an unknown void.
 
 ![The astronaut waves at the creature in the crystal grove](../../docs/images/lumina-meeting.png)
 
@@ -88,7 +88,7 @@ Under water the clear colour would show through the fog, so a large sphere in th
 
 Beyond the portal come three more worlds: the warp tunnel (`Tunel…` key states), outer space (`Vesmir…`) and the inner ride (`Vnutro…`). Each starts one frame after the last key state of the world before, behind a white or black veil (a small glowing sphere around the active camera). Both key states at each cut are motion boundaries, as at the dive, and the scene's own values ease there too, so the fog of one world does not overshoot towards the next.
 
-- **The tunnels** follow a centre line that undulates in time, in segments. The layers of the walls turn in opposite directions. The riders slide along the centre line, rolled round it. The inner tunnel's walls are rings of flat tiles with the memories (a cone would stretch a picture once round it), and an outer cone with a dark texture.
+- **The tunnels** follow a centre line that undulates in time, in segments. The layers of the walls turn in opposite directions. The riders slide along the centre line, rolled round it. The inner tunnel's walls are smooth tubes like the warp tunnel's (below): the three 1998 photographs (`SnSteny`), six round each segment, cross-fading round the ring into each other and along it into the dark of an outer cone.
 - **The warp tunnel** opens right by the swirl the portal lets them out of, and its mouth hardly moves while the rest undulates. A glowing torus rings the mouth. Its walls are smooth tubes, polygon meshes (new in 2.4):
   - A lining of swirling light, mirrored from patch to patch, so its pattern runs on without a seam.
   - In front of it the paintings, six round each segment, each on its own curved patch, taken from one picture of all five (`TunelMalby`).
@@ -97,7 +97,12 @@ Beyond the portal come three more worlds: the warp tunnel (`Tunel…` key states
   - Inside, most of the walls' light comes from two lights that travel with the riders, one of them off the axis. So the walls shade with the tunnel's bends, one side of the pipe is darker than the other, and in the modern look the riders cast shadows on them. Seen from outside, the walls only glow.
   - Inside, a violet fog swallows the far tunnel.
 - **The tunnel in outer space** runs 360 units behind its mouth. Its first 40 units are the same smooth walls. Beyond, only the swirling lining goes on, as cones. Its bends follow the distance's logarithm in the opening shot's own directions, so each bend turns about as much on the screen, near or far. Towards its end it narrows to a thread.
-- **Outer space** is hundreds of units across, so its cameras set the 2.4 far plane (`CameraElement.Far`) to 460. It has the opening's sky: the same nebula sphere travelling with the camera and small twinkling stars. Far swirls of light (`Ziara1`, `Ziara2`, made from the two Haluz pictures) turn slowly behind the figures.
+- **Outer space** is hundreds of units across, so its cameras set the 2.4 far plane (`CameraElement.Far`) to 460. It has the opening's sky: the same nebula sphere travelling with the camera and small twinkling stars. Everything in it is soft:
+  - Far nebulae (`Hmla1`, `Hmla2`: the two Haluz pictures, blurred) turn slowly off to the side of the figures.
+  - Milky galaxies (`Galaxia1`, `Galaxia2`) lie far away at a slant.
+  - The quasar is a soft glow with a hazy disk (`Akrecia`).
+  - Its jets and the creator's rays are strips of blurred light (`Luc`), turned along their length to face the camera, so they have no hard rim and no end cap.
+  - The flashes of the memories are a brief, faint glint.
 - **The figures** are nebulae in the shapes of two 3D figures:
   - The 3D figures are built at about human size from cones between joints. `Kit.Scale` makes them about thirty times larger.
   - The generator ray-traces each pose from where the astronaut floats: 16 poses of the dance, and the creator resting, pointing at the astronaut and pointing at the way on, each in two breaths.
@@ -131,7 +136,7 @@ Key states are 0.04 to 1 s apart, closer where the motion is fast, 505 in all. O
 
 The manta flock that follows the pair changes its element names at two camera cuts, with a key state one frame before each, the same way as the cut from the opening. Each of its three sweeps can then start where its shot needs it. On so small a moon the ground under a manta a few units away is tilted by tens of degrees, so in the tracking shot the mantas fly level with the camera's ground rather than their own, or they would look rolled on edge. At the shore they gather in a loose arc behind him, noses to him and tails outwards; on the way they arc high over him, so that none of them passes close to the low camera in the shallows. Their tails are softer than the circling flock's glowing spikes: three short, dim, jointed pieces that droop and curl after the wing beat.
 
-The jungle has about 2,700 elements in the busiest key state. To keep the file and the rendering manageable, the generator samples the cameras every 0.1 s and at every key state, and leaves out each scenery group that no camera sees between a key state and the next: outside the view, beyond the fog, or behind the moon's horizon. The file is a ZIP archive of 7 MB, holding 44 MB of text (see [the file format](../../docs/ani-format.md#compressed-files-24)). The warp tunnel's meshes are in `Lumina.meshes` next to it (13 MB). The jungle shots render at roughly 10 frames per second, so the editor plays them slower than real time; rendered to video, the film runs at full speed.
+The jungle has about 2,700 elements in the busiest key state. To keep the file and the rendering manageable, the generator samples the cameras every 0.1 s and at every key state, and leaves out each scenery group that no camera sees between a key state and the next: outside the view, beyond the fog, or behind the moon's horizon. The file is a ZIP archive of 7 MB, holding 44 MB of text (see [the file format](../../docs/ani-format.md#compressed-files-24)). The meshes of the two tunnels' walls are in `Lumina.meshes` next to it (16 MB). The jungle shots render at roughly 10 frames per second, so the editor plays them slower than real time; rendered to video, the film runs at full speed.
 
 ## Modern rendering
 
@@ -156,7 +161,7 @@ None were downloaded. They come from two sources:
   - `FialovyMramor` and `ZelenyMramor` (the creature)
   - `SivyKamen`, `DrsnyKamen` and `Pieskovec` (rocks)
   - `Folia`: the lander's gold foil, tinted from `Papier`
-  - `MFK`, `oli` and `Slnko` (the memories and the inner tunnel's lining, made dreamy: see below)
+  - `MFK`, `oli` and `Slnko` (the memories, made dreamy: see below, and the inner tunnel's walls)
 - **Pictures added to this folder by hand** (the generator only reads them):
   - `Paint001`, `Paint002`, `Paint006`, `Paint012` and `Paint016` (JPEG): the paintings of the 1998 samples at a higher resolution, on the warp tunnel's walls (`TunelMalby`, all five in one picture);
   - `Haluz1` and `Haluz2` (JPEG): swirls of neon light, the warp tunnel's lining and collar (`TunelSen`, `TunelVir`) and the far glows of space (`Ziara1`, `Ziara2`);
@@ -168,7 +173,7 @@ None were downloaded. They come from two sources:
   - fauna and effects: the crystals, the manta wings, the jellyfish and the dust;
   - the jungle and the sea: the undergrowth (`Podrast`), the ocean, the moon seen from afar with its jungle and ocean (`PovrchMore`);
   - the depths: the seabed, the canyon rock, kelp, fish, starfish, the portal's swirl and the lamp's beam;
-  - beyond the portal: the dark (`Tma`), the quasar's disk (`Akrecia`) and a soft glow (`Svit`);
+  - beyond the portal: the dark (`Tma`), a soft glow (`Svit`, also the sun's corona in the opening), the far nebulae (`Hmla1`, `Hmla2`), the galaxies (`Galaxia1`, `Galaxia2`), the quasar's disk (`Akrecia`) and a soft ray (`Luc`);
   - the 3D figures' materials, which their pictures are rendered from: the dreamy marbling (`Snivy`), the ring of fire (`OhnivyKruh`), the shadow (`Tien`) and the beard (`Brada`). The film itself does not use them;
   - the figures as nebulae (`SivaHmla…`, `StvHmla…`), see above;
   - the memories (`SnMFK0`/`1`, `SnOli0`/`1`, `SnSlnko0`/`1` and the four photographs): each picture blurred and enlarged to 512 pixels, gently swirled, with more colour and a bloom of its own light, tinted, and fading into the sky through a long, wispy edge. Each 1998 photograph comes in two takes, which morph into each other. The inner tunnel's lining keeps the 2.3 versions (`SnMFK`, `SnOli`, `SnSlnko`).

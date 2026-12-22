@@ -185,13 +185,21 @@ internal static class Pictures
 
         // the warp tunnel's walls: the paintings, their borders feathered into the lining behind them, and the two
         // swirls of light whole. As PNGs with an alpha channel, so that no white of theirs turns see-through.
-        Atlas(Paintings.Select(n => Path.Combine(given, $"Paint{n}.jpg")).ToArray(), Path.Combine(dir, PaintingAtlas), 0.2f);
+        Atlas(Paintings.Select(n => Path.Combine(given, $"Paint{n}.jpg")).ToArray(), Path.Combine(dir, PaintingAtlas), AtlasGrid, 0.2f);
         Wall(Path.Combine(given, "Haluz1.JPG"), Path.Combine(dir, "TunelSen.png"), 0);
         Wall(Path.Combine(given, "Haluz2.JPG"), Path.Combine(dir, "TunelVir.png"), 0);
         // the two glows of the far sky: the swirls of light on black, the black turned see-through
         Glow(Path.Combine(given, "Haluz1.JPG"), Path.Combine(dir, "Ziara1.png"), 0.5f, 0.5f, 0.98f);
         Glow(Path.Combine(given, "Haluz2.JPG"), Path.Combine(dir, "Ziara2.png"), 0.56f, 0.52f, 0.9f);
         Soft(Path.Combine(dir, "Svit.png"));
+        // the far nebulae behind the figures: the same swirls blurred into soft clouds
+        Glow(Path.Combine(given, "Haluz1.JPG"), Path.Combine(dir, "Hmla1.png"), 0.5f, 0.5f, 0.98f, blur: 16);
+        Glow(Path.Combine(given, "Haluz2.JPG"), Path.Combine(dir, "Hmla2.png"), 0.56f, 0.52f, 0.9f, blur: 16);
+        // milky galaxies far away, and the quasar's disk; a soft ray of light
+        Galaxy(Path.Combine(dir, "Galaxia1.png"), 1601, 2, 5f, new Vector3(0.78f, 0.84f, 1f), new Vector3(1f, 0.93f, 0.82f), 7);
+        Galaxy(Path.Combine(dir, "Galaxia2.png"), 1611, 3, 3.5f, new Vector3(0.95f, 0.8f, 1f), new Vector3(1f, 0.9f, 0.85f), 8);
+        Galaxy(Path.Combine(dir, "Akrecia.png"), 1621, 2, 9f, new Vector3(1f, 0.72f, 0.45f), new Vector3(1f, 0.95f, 0.85f), 5);
+        Ray(Path.Combine(dir, "Luc.png"));
         // the memories: each in two dreamy takes, which flow into each other
         Memory(Path.Combine(originals, "MFK.bmp"), Path.Combine(dir, "SnMFK0.png"), 701, new Vector3(0.85f, 0.78f, 1f), 0.5f, 0.5f, 1f, 0f);
         Memory(Path.Combine(originals, "MFK.bmp"), Path.Combine(dir, "SnMFK1.png"), 705, new Vector3(0.7f, 0.9f, 1f), 0.42f, 0.45f, 0.72f, 0.7f);
@@ -203,7 +211,14 @@ internal static class Pictures
         Memory(Path.Combine(given, "__MlynickaDolina1.jpg"), Path.Combine(dir, "SnMlynicka.png"), 741, new Vector3(1f, 0.85f, 0.8f), 0.5f, 0.52f, 0.95f, -0.3f);
         Memory(Path.Combine(given, "___MyVelHincPleso.jpg"), Path.Combine(dir, "SnHincovo.png"), 751, new Vector3(0.75f, 0.95f, 1f), 0.5f, 0.55f, 0.85f, 0.25f);
         Memory(Path.Combine(given, "___TemnosmrecinskePlesa.jpg"), Path.Combine(dir, "SnTemno.png"), 761, new Vector3(0.9f, 1f, 0.85f), 0.5f, 0.55f, 0.95f, -0.25f);
+        // the inner tunnel's walls: the three 1998 photographs in one picture, whole, feathered into the dark behind them
+        Atlas(new[] { "MFK.bmp", "oli.bmp", "Slnko.BMP" }.Select(n => Path.Combine(originals, n)).ToArray(), Path.Combine(dir, MemoryAtlas), MemoryGrid, 0.2f);
     }
+
+    /// <summary>The memories side by side for the inner tunnel's walls, <see cref="MemoryGrid"/> × <see cref="MemoryGrid"/> cells.</summary>
+    public const string MemoryAtlas = "SnSteny.png";
+
+    public const int MemoryGrid = 2;
 
     /// <summary>The paintings (PaintNNN.jpg) on the tunnel's walls.</summary>
     public static readonly string[] Paintings = ["001", "002", "006", "012", "016"];
@@ -213,15 +228,16 @@ internal static class Pictures
 
     public const int AtlasGrid = 3;
 
-    /// <summary>The atlas: each picture squared into its cell (left to right, then down), its borders feathered.</summary>
-    private static void Atlas(string[] sources, string target, float feather)
+    /// <summary>An atlas: each picture squared into its cell (left to right, then down), its borders feathered.</summary>
+    private static void Atlas(string[] sources, string target, int grid, float feather)
     {
-        const int Cell = 512, S = Cell * AtlasGrid;
+        const int Cell = 512;
+        int S = Cell * grid;
         var atlas = new Picture(S, S);
         for (int k = 0; k < sources.Length; k++)
         {
             var p = Picture.Load(sources[k], Cell, Cell);
-            int ox = k % AtlasGrid * Cell, oy = k / AtlasGrid * Cell;
+            int ox = k % grid * Cell, oy = k / grid * Cell;
             for (int y = 0; y < Cell; y++)
             for (int x = 0; x < Cell; x++)
             {
@@ -252,12 +268,12 @@ internal static class Pictures
     /// A glow from a picture of light on black: its brightness becomes the alpha (the black see-through), the colour
     /// is kept at full strength, and a soft ragged round edge fades it out, so the square never shows.
     /// </summary>
-    private static void Glow(string source, string target, float cx, float cy, float zoom)
+    private static void Glow(string source, string target, float cx, float cy, float zoom, float blur = 1.2f)
     {
         const int S = 512;
         var p = Picture.Load(source, S, S, cx, cy, zoom);
         var soft = new Picture(S, S);
-        var blurred = Picture.Blur(p.Rgb, S, S, 1.2f);
+        var blurred = Picture.Blur(p.Rgb, S, S, blur);
         for (int y = 0; y < S; y++)
         for (int x = 0; x < S; x++)
         {
@@ -270,6 +286,52 @@ internal static class Pictures
             soft.A[y * S + x] = a;
         }
         soft.Save(target);
+    }
+
+    /// <summary>
+    /// A spiral galaxy seen face on, milky and blurred: <paramref name="arms"/> arms winding <paramref name="wind"/> times
+    /// as tight towards the middle, a warm core, all of it a haze. Light on black, the black see-through.
+    /// </summary>
+    private static void Galaxy(string target, int seed, int arms, float wind, Vector3 armColour, Vector3 coreColour, float blur)
+    {
+        const int S = 512;
+        var light = new Vector3[S * S];
+        for (int y = 0; y < S; y++)
+        for (int x = 0; x < S; x++)
+        {
+            float u = (x + 0.5f) / S, v = (y + 0.5f) / S, dx = (u - 0.5f) * 2, dy = (v - 0.5f) * 2;
+            float r = MathF.Sqrt(dx * dx + dy * dy), a = MathF.Atan2(dy, dx);
+            float spiral = MathF.Pow(0.5f + 0.5f * MathF.Cos(arms * a - wind * MathF.Log(r + 0.04f)), 2.5f);
+            float dust = 0.5f + 0.5f * Fbm(u, v, 6, 4, seed);
+            float disk = MathF.Exp(-3.4f * r) * (1 - Kit.Smooth(0.6f, 0.95f, r));
+            float core = MathF.Exp(-r * r * 45);
+            light[y * S + x] = armColour * (disk * (0.25f + 1.1f * spiral * dust)) + coreColour * (1.3f * core);
+        }
+        var blurred = Picture.Blur(light, S, S, blur);
+        var p = new Picture(S, S);
+        for (int i = 0; i < S * S; i++)
+        {
+            var c = blurred[i];
+            float m = MathF.Max(c.X, MathF.Max(c.Y, c.Z));
+            p[i % S, i / S] = m > 1e-3f ? c / MathF.Max(m, 0.3f) : Vector3.Zero;
+            p.A[i] = Kit.Smooth(0.01f, 0.7f, m);
+        }
+        p.Save(target);
+    }
+
+    /// <summary>A soft ray of light: white, fading out across it like a blur and at both of its ends.</summary>
+    private static void Ray(string target)
+    {
+        const int S = 256;
+        var p = new Picture(S, S);
+        for (int y = 0; y < S; y++)
+        for (int x = 0; x < S; x++)
+        {
+            float u = (x + 0.5f) / S - 0.5f, v = (y + 0.5f) / S;
+            p[x, y] = Vector3.One;
+            p.A[y * S + x] = MathF.Exp(-u * u / (2 * 0.13f * 0.13f)) * Kit.Smooth(0, 0.12f, v) * (1 - Kit.Smooth(0.82f, 1f, v));
+        }
+        p.Save(target);
     }
 
     /// <summary>A soft round glow: white in the middle, fading to nothing (a sun's light, a star's glare).</summary>

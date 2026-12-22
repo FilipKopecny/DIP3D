@@ -67,14 +67,9 @@ internal static class Textures
         // the memories; the larger pictures with soft edges are PNGs (2.4)
         Paint(dir, "Snivy.bmp", Dreamy);
         Paint(dir, "Tma.bmp", Darkness);
-        Paint(dir, "Akrecia.bmp", AccretionDisk);
         Paint(dir, "OhnivyKruh.bmp", FlameRing);
         Paint(dir, "Tien.bmp", Shadow);
         Paint(dir, "Brada.bmp", Beard);
-        // the memories as the inner tunnel's lining
-        Memory(Path.Combine(originals, "MFK.bmp"), Path.Combine(dir, "SnMFK.bmp"), 701, new Vector3(0.85f, 0.75f, 1f));
-        Memory(Path.Combine(originals, "oli.bmp"), Path.Combine(dir, "SnOli.bmp"), 711, new Vector3(1f, 0.8f, 0.9f), 0.42f, 0.56f, 0.88f);
-        Memory(Path.Combine(originals, "Slnko.BMP"), Path.Combine(dir, "SnSlnko.bmp"), 721, new Vector3(1f, 0.75f, 0.55f));
         Pictures.Generate(dir, given, originals);
         Apparitions.Generate(dir);
     }
@@ -101,17 +96,6 @@ internal static class Textures
         float n = Fbm(u, v, 3, 5, 841);
         var c = new Vector3(0.02f, 0.015f, 0.04f) + new Vector3(0.16f, 0.07f, 0.26f) * MathF.Pow(n, 3.5f) * 2.4f;
         if (Hash((int)(u * 128), (int)(v * 128), 851) > 0.985f) c += new Vector3(0.35f, 0.3f, 0.45f);
-        return c;
-    }
-
-    private static Vector3 AccretionDisk(float u, float v)
-    {
-        // the quasar's disk: a hot white inner edge cooling to orange, streaked; a hole in the middle
-        float dx = u - 0.5f, dy = v - 0.5f, r = MathF.Sqrt(dx * dx + dy * dy) * 2, a = MathF.Atan2(dy, dx);
-        if (r > 0.98f || r < 0.2f) return Clear;
-        float k = (r - 0.2f) / 0.78f;
-        var c = Vector3.Lerp(new Vector3(0.98f, 0.96f, 0.9f), new Vector3(0.9f, 0.35f, 0.12f), MathF.Pow(k, 0.6f));
-        c *= (1 - k * 0.7f) * (0.75f + 0.25f * MathF.Sin(40 * r + 3 * a));
         return c;
     }
 
@@ -143,43 +127,6 @@ internal static class Textures
         float strands = 0.5f + 0.5f * MathF.Sin(u * 6.2832f * 18 + 3 * Fbm(u, v, 4, 3, 981));
         float l = 0.62f + 0.3f * strands * (0.7f + 0.3f * Fbm(u, v, 8, 3, 991));
         return new Vector3(l * 0.92f, l * 0.94f, l);
-    }
-
-    /// <summary>
-    /// A memory: the photograph inside a ragged, cloud-like oval, washed into dreamy light at the rim and transparent
-    /// beyond it, its colours tinted and softly glowing.
-    /// </summary>
-    private static void Memory(string source, string target, int seed, Vector3 tint, float cx = 0.5f, float cy = 0.5f, float zoom = 1)
-    {
-        using var src = new Bitmap(source);
-        // twice the usual size: the memories fill the screen
-        const int M = 2 * N;
-        using var dst = new Bitmap(M, M, PixelFormat.Format24bppRgb);
-        for (int y = 0; y < M; y++)
-        for (int x = 0; x < M; x++)
-        {
-            float u = (x + 0.5f) / M, v = (y + 0.5f) / M;
-            float dx = (u - 0.5f) * 2, dy = (v - 0.5f) * 2, r = MathF.Sqrt(dx * dx + dy * dy);
-            float edge = 0.78f + 0.2f * Fbm(u, v, 5, 4, seed);
-            if (r > edge)
-            {
-                dst.SetPixel(x, y, Color.White);
-                continue;
-            }
-            // a gentle swirl of the picture, stronger towards the rim
-            float a = 0.5f * Sq(r / edge) * (Fbm(u, v, 3, 3, seed + 3) - 0.5f) * 2;
-            float su = cx + zoom * (dx * MathF.Cos(a) - dy * MathF.Sin(a)) / 2, sv = cy + zoom * (dx * MathF.Sin(a) + dy * MathF.Cos(a)) / 2;
-            var c = Sample(src, su, sv);
-            // a little more colour and contrast: the old photographs are hazy, and the wash would grey them out
-            float grey = (c.X + c.Y + c.Z) / 3;
-            c = Vector3.Clamp(new Vector3(0.5f) + (Vector3.Lerp(new Vector3(grey), c, 1.35f) - new Vector3(0.5f)) * 1.2f, Vector3.Zero, Vector3.One);
-            // dreamy: lifted shadows, a tint, and towards the rim a wash of soft light
-            c = Vector3.Lerp(c, Vector3.One, 0.06f) * Vector3.Lerp(Vector3.One, tint, 0.6f);
-            float rim = Kit.Smooth(edge * 0.7f, edge, r);
-            c = Vector3.Lerp(c, tint * 0.9f, rim * 0.7f);
-            dst.SetPixel(x, y, Color.FromArgb(Byte(c.X, 254), Byte(c.Y, 254), Byte(c.Z, 254)));
-        }
-        dst.Save(target, ImageFormat.Bmp);
     }
 
     /// <summary>The bitmap at (<paramref name="u"/>, <paramref name="v"/>), bilinear.</summary>

@@ -34,15 +34,16 @@ internal sealed class Inner
 
     private static float Fade(float s) => 1 - Smooth(26, WallsEnd - 4, s);
 
-    private static readonly string[] Pictures = ["SnMFK.bmp", "SnOli.bmp", "SnSlnko.bmp"];
-
     /// <summary>The walls at <paramref name="t"/>: in the void they fade out and fall away from him.</summary>
     private static Tunnel.Layer[] Walls(float t)
     {
         float gone = 1 - Smooth(10, 12.5f, t);
         return
         [
-            new("VnutroSpomienky", 1f, i => Pictures[(i + i / 5) % 3], i => Mul(C(1f, 0.95f, 1f), 0.9f * Fade(i / 5 * 2.2f) * gone), SpinPerSecond: 9, Panels: 5),
+            // smooth curved patches of one picture of the three memories, cross-fading into each other (see Warp.Walls);
+            // an even number round, so that the checkerboard of patches closes
+            new("VnutroSpomienky", 1f, _ => Pictures.MemoryAtlas, i => Mul(C(1f, 0.95f, 1f), 0.9f * Fade(i / 6 * 2.2f) * gone), SpinPerSecond: 9, Panels: 6,
+                Smooth: true, Cell: i => (i + i / 6) % 3, AtlasGrid: Pictures.MemoryGrid, Overlap: 0.14f, OverlapAlong: false),
             new("VnutroTma", 1.25f, _ => "Tma.bmp", i => Mul(C(1f, 1f, 1f), (0.2f + 0.8f * Fade(i * 2.2f)) * gone), SpinPerSecond: -14),
         ];
     }
@@ -97,7 +98,7 @@ internal sealed class Inner
         float s = HeroS(t);
         Pair(s);
         if (t < 12.6f)
-            Tube.Build(scene, t, s - 8, s + 34, Walls(t), _ => 1 + 6 * Smooth(9.5f, 12.5f, t), sMax: WallsEnd);
+            Tube.Build(scene, t, s - 8, s + 34, Walls(t), _ => 1 + 6 * Smooth(9.5f, 12.5f, t), sMax: WallsEnd, eye: Tube.At(s, t).P);
         // a soft violet light keeps him from black; the lamp lights the way
         scene.Add(Light("SvetloVnutro", Kit.Lerp(Tube.At(s + 2, t).P, hero + Tube.At(s, t).N * 2, Smooth(9, 11, t)), Mul(C(0.6f, 0.45f, 0.9f), 0.9f * (1 - 0.3f * Smooth(11, 14, t))), ambient: C(0.05f, 0.04f, 0.08f), linear: 0.3f));
         Cameras(s);

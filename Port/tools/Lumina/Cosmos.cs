@@ -93,10 +93,10 @@ internal sealed class Cosmos
         Cameras();
         // white flashes of the memories, and the dark at the end
         var cam = scene.ActiveCamera!;
-        float white = Flashes.Select(f => Window(t, f - 0.05f, f + 0.08f, f + 0.12f, f + (f == 23.2f ? 0.9f : 0.5f))).Max();
+        float white = Flashes.Select(f => Window(t, f - 0.05f, f + 0.06f, f + 0.1f, f + (f == 23.2f ? 0.7f : 0.35f))).Max();
         bool nearFlash = Flashes.Any(f => t > f - 0.25f && t < f + 1.1f);
         if (t < 1.2f) Riders.Veil(scene, cam, 1 - Smooth(0, 0.7f, t), C(1f, 0.98f, 0.96f));
-        else if (nearFlash) Riders.Veil(scene, cam, 0.85f * white, C(1f, 0.97f, 0.92f));
+        else if (nearFlash) Riders.Veil(scene, cam, 0.15f * white, C(1f, 0.95f, 0.88f));
         else if (t > 30.2f) Riders.Veil(scene, cam, Smooth(30.6f, 31.45f, t), C(0f, 0f, 0f));
     }
 
@@ -129,26 +129,65 @@ internal sealed class Cosmos
 
     private void Glows()
     {
-        // far swirls of light, galaxies as in a dream (the two Haluz pictures, their black see-through): one behind
-        // the dancer, one behind the creator, two more about the sky, turning slowly
+        // far nebulae, large and soft (the two Haluz pictures blurred, their black see-through): off to the side of
+        // the dancer and of the creator, two more about the sky, turning slowly
         (string Tex, Vector3 Dir, float R, float Spin, float Alpha)[] all =
         [
-            ("Ziara1.png", Dir(Rest, DancerChest) + new Vector3(0.35f, 0.3f, -0.25f), 62, 1.6f, 0.5f),
-            ("Ziara2.png", Dir(Rest, CreatorHead) + new Vector3(-0.15f, 0.45f, 0.3f), 58, -1.2f, 0.45f),
-            ("Ziara2.png", new Vector3(-0.7f, 0.45f, -0.6f), 45, 2f, 0.4f),
-            ("Ziara1.png", new Vector3(-0.5f, -0.35f, 0.8f), 38, -2.2f, 0.35f),
+            ("Hmla1.png", Dir(Rest, DancerChest) + new Vector3(0.9f, 0.55f, -0.5f), 120, 1.2f, 0.32f),
+            ("Hmla2.png", Dir(Rest, CreatorHead) + new Vector3(-0.5f, 0.8f, 0.7f), 110, -0.9f, 0.3f),
+            ("Hmla2.png", new Vector3(-0.7f, 0.45f, -0.6f), 95, 1.5f, 0.28f),
+            ("Hmla1.png", new Vector3(-0.5f, -0.35f, 0.8f), 85, -1.6f, 0.25f),
         ];
         for (int i = 0; i < all.Length; i++)
         {
             var (tex, dir, r, spin, alpha) = all[i];
             var d = Vector3.Normalize(dir);
             var glow = Glow(new DiskElement($"Ziara{i}") { InnerRadius = 0, OuterRadius = r, SweepAngle = 360, QualityX = 40, QualityY = 3 },
-                C(0.85f, 0.82f, 0.9f), alpha, tex, glow: 1.2f);
-            Place(glow, Rest + d * 300);
+                C(0.85f, 0.82f, 0.9f), alpha, tex, glow: 1f);
+            Place(glow, Rest + d * 330);
             PointZ(glow, -d);
             glow.Gamma = spin * t + 70 * i;
             scene.Add(glow);
         }
+
+        // milky galaxies far away, seen at a slant, so most are ellipses
+        (string Tex, Vector3 Dir, Vector3 Tilt, float R, float Alpha)[] galaxies =
+        [
+            ("Galaxia1.png", new Vector3(0.6f, 0.25f, 0.75f), new Vector3(0.3f, 1f, 0.1f), 34, 0.55f),
+            ("Galaxia2.png", new Vector3(-0.85f, 0.15f, 0.35f), new Vector3(1f, 0.4f, -0.3f), 26, 0.5f),
+            ("Galaxia1.png", new Vector3(0.2f, -0.5f, -0.85f), new Vector3(0f, 0.3f, 1f), 22, 0.45f),
+            ("Galaxia2.png", new Vector3(0.75f, 0.6f, -0.3f), new Vector3(-0.6f, 1f, 0.4f), 18, 0.45f),
+            ("Galaxia1.png", new Vector3(-0.3f, 0.8f, -0.5f), new Vector3(0.8f, 0.2f, 0.6f), 15, 0.4f),
+        ];
+        for (int i = 0; i < galaxies.Length; i++)
+        {
+            var (tex, dir, tilt, r, alpha) = galaxies[i];
+            var d = Vector3.Normalize(dir);
+            var galaxy = Glow(new DiskElement($"Galaxia{i}") { InnerRadius = 0, OuterRadius = r, SweepAngle = 360, QualityX = 40, QualityY = 3 },
+                C(0.9f, 0.9f, 0.95f), alpha, tex, glow: 1f);
+            Place(galaxy, Rest + d * 320);
+            PointZ(galaxy, Vector3.Normalize(-d + 0.8f * Vector3.Normalize(tilt)));
+            galaxy.Gamma = 0.6f * t + 50 * i;
+            scene.Add(galaxy);
+        }
+    }
+
+    /// <summary>
+    /// A soft ray of light from <paramref name="from"/> to <paramref name="to"/>: a strip with a blurred edge, turned
+    /// round its length to face the camera, so it never shows a hard rim or an end cap.
+    /// </summary>
+    private void Ray(string name, Vector3 from, Vector3 to, float width, Rgba colour, float alpha, float glow)
+    {
+        var d = to - from;
+        float len = d.Length();
+        var y = d / len;
+        var toCam = CameraEye() - (from + to) / 2;
+        var z = toCam - Vector3.Dot(toCam, y) * y;
+        z = z.LengthSquared() > 1e-8f ? Vector3.Normalize(z) : Vector3.Normalize(Vector3.Cross(y, Vector3.UnitX));
+        var strip = Glow(new RectangleElement(name) { SizeX = width, SizeY = len }, colour, alpha, "Luc.png", glow);
+        Place(strip, (from + to) / 2);
+        Orient(strip, Vector3.Cross(y, z), y, z, name);
+        scene.Add(strip);
     }
 
     private void Quasar()
@@ -156,22 +195,19 @@ internal sealed class Cosmos
         // a brilliant point with its disk, and two jets shooting out of its poles
         var p = new Vector3(-110, -25, 95);
         var axis = Vector3.Normalize(new Vector3(0.3f, 1f, 0.2f));
-        var core = Glow(new SphereElement("KvazarJadro") { Radius = 2.2f, QualityX = 14, QualityY = 10 }, C(0.95f, 0.97f, 1f), glow: 6 + 1.5f * Wave(t, 0.9f));
+        // all of it soft: a glow facing the camera for the core, a hazy disk, and the jets as blurred rays
+        var core = Glow(new DiskElement("KvazarJadro") { InnerRadius = 0, OuterRadius = 9, SweepAngle = 360, QualityX = 30, QualityY = 2 },
+            C(0.95f, 0.97f, 1f), 0.8f, "Svit.png", glow: 2.5f + 0.6f * Wave(t, 0.9f));
         Place(core, p);
+        PointZ(core, Vector3.Normalize(CameraEye() - p));
         scene.Add(core);
-        var disk = Glow(new DiskElement("KvazarDisk") { InnerRadius = 0, OuterRadius = 14, SweepAngle = 360, QualityX = 40, QualityY = 3, Gamma = 40 * t },
-            C(1f, 0.9f, 0.8f), 0.95f, "Akrecia.bmp", glow: 2.5f);
+        var disk = Glow(new DiskElement("KvazarDisk") { InnerRadius = 0, OuterRadius = 20, SweepAngle = 360, QualityX = 40, QualityY = 3, Gamma = 40 * t },
+            C(1f, 0.9f, 0.8f), 0.7f, "Akrecia.png", glow: 1.6f);
         Place(disk, p);
         PointZ(disk, axis);
         scene.Add(disk);
         for (int k = 0; k < 2; k++)
-        {
-            var jet = Glow(new ConeElement($"KvazarPrud{k}") { BaseRadius = 1.4f, TopRadius = 4.5f, Height = 95, QualityX = 14, QualityY = 2 },
-                C(0.6f, 0.8f, 1f), 0.5f + 0.1f * Wave(t, 1.3f, 0.5f * k), "Luc.bmp", glow: 3);
-            Place(jet, p);
-            PointZ(jet, k == 0 ? axis : -axis);
-            scene.Add(jet);
-        }
+            Ray($"KvazarPrud{k}", p, p + (k == 0 ? axis : -axis) * 95, 20, C(0.6f, 0.8f, 1f), 0.22f + 0.05f * Wave(t, 1.3f, 0.5f * k), 1f);
     }
 
     // ================================================================== the tunnel's mouth
@@ -184,11 +220,11 @@ internal sealed class Cosmos
         var near = new Vector3(-s, 1.2f * MathF.Sin(0.12f * s + 0.4f * t) * k, 2.5f * MathF.Sin(0.08f * s - 0.3f * t) * k);
         // further on, in the opening shot's own directions: away from its camera, off to the left and rising (straight away, the
         // bright mouth and the tube's near part would hide it), in wide S-bends that grow with the distance, so perspective keeps them apart on the
-        // screen like a road winding to the horizon. Their phase follows the distance's logarithm, so each bend turns
+        // screen like a road winding to the horizon. Up and down a quarter of a bend later than left and right, so it corkscrews. Their phase follows the distance's logarithm, so each bend turns
         // about as much on the screen, near or far, and the tube is equally steep all along
         var far = TrailAway * s
                 + TrailLeft * (s * (0.4f + 0.28f * MathF.Sin(4 * MathF.Log(1 + s) + 0.3f * t)))
-                + Vector3.UnitY * (s * (0.22f + 0.12f * MathF.Sin(3 * MathF.Log(1 + s) - 0.2f * t)));
+                + Vector3.UnitY * (s * (0.22f + 0.2f * MathF.Cos(4 * MathF.Log(1 + s) + 0.3f * t)));
         return Vector3.Lerp(near, far, Smooth(4, 24, s));
     }
 
@@ -302,7 +338,7 @@ internal sealed class Cosmos
         // the light of the memories
         float flash = Flashes.Select(f => Window(t, f - 0.05f, f + 0.08f, f + 0.15f, f + 1f)).Max();
         float sun = Window(t, CutMemory3, CutMemory3 + 1.5f, 23.2f, 23.8f);
-        scene.Add(Light("SvetloSpomienka", MemorySpot(2), Mul(C(1f, 0.85f, 0.65f), 3 * flash + 1.6f * sun), linear: 0.15f));
+        scene.Add(Light("SvetloSpomienka", MemorySpot(2), Mul(C(1f, 0.85f, 0.65f), 0.8f * flash + 1.6f * sun), linear: 0.15f));
         // the mouth of the tunnel lights them as they come out
         if (t < 11)
             scene.Add(Light("SvetloUsta", Mouth + new Vector3(1.5f, 0, 0), Mul(C(0.95f, 0.9f, 1f), 1.5f * (1 - Smooth(6, 10, t))), linear: 0.2f));
@@ -389,24 +425,14 @@ internal sealed class Cosmos
         {
             float f = Flashes[k], a = Window(t, f - 0.1f, f, f + 0.25f, f + 0.9f);
             if (t < f - 0.25f || t > f + 1.1f) continue;
-            var to = MemorySpot(k);
-            var d = to - fingertip;
-            var beam = Glow(new ConeElement($"Luc{k}") { BaseRadius = 0.25f, TopRadius = 0.9f, Height = d.Length(), QualityX = 12, QualityY = 2 },
-                C(1f, 0.95f, 0.85f), 0.55f * a, "Luc.bmp", glow: 3);
-            Place(beam, fingertip);
-            PointZ(beam, d);
-            scene.Add(beam);
+            Ray($"Luc{k}", fingertip, MemorySpot(k), 2.4f, C(1f, 0.95f, 0.85f), 0.6f * a, 2);
         }
         // and then a ray from his finger to the way on
         if (t > CutWay + 0.5f && t < CutDrawn + 1)
         {
             float a = Window(t, CutWay + 0.8f, CutWay + 1.8f, CutDrawn - 0.5f, CutDrawn + 0.8f);
-            var d = Way - fingertip;
-            var beam = Glow(new ConeElement("LucCesta") { BaseRadius = 0.4f, TopRadius = 1.4f, Height = d.Length() - 2, QualityX = 12, QualityY = 2 },
-                C(1f, 0.92f, 0.8f), 0.45f * a, "Luc.bmp", glow: 3);
-            Place(beam, fingertip);
-            PointZ(beam, d);
-            scene.Add(beam);
+            var d = Vector3.Normalize(Way - fingertip);
+            Ray("LucCesta", fingertip, Way - d * 2, 3.5f, C(1f, 0.92f, 0.8f), 0.5f * a, 2);
         }
     }
 

@@ -60,7 +60,7 @@ internal sealed class Tunnel
     /// axis: a picture feathered at its borders then fades straight into the next one, with no gap between them.
     /// </para>
     internal sealed record Layer(string Name, float Scale, Func<int, string> Texture, Func<int, Rgba> Colour, float Alpha = 1, float SpinPerSecond = 0, float Glow = 1, int Panels = 0,
-        bool Smooth = false, Func<int, int>? Cell = null, int AtlasGrid = 1, float Overlap = 0, float Lit = 0);
+        bool Smooth = false, Func<int, int>? Cell = null, int AtlasGrid = 1, float Overlap = 0, float Lit = 0, bool OverlapAlong = true);
 
     /// <summary>
     /// A wall's material: it glows in the layer's colour, but the <see cref="Layer.Lit"/> share of it comes from the
@@ -82,12 +82,13 @@ internal sealed class Tunnel
     /// the tunnel). <paramref name="open"/> gives each segment's opening, 0 to 1 (a segment still closed is left out).
     /// Returns the number of segments.
     /// </summary>
-    public int Build(GroupElement scene, float t, float from, float to, IReadOnlyList<Layer> layers, Func<float, float>? open = null, float sMin = 0, float sMax = float.MaxValue)
+    public int Build(GroupElement scene, float t, float from, float to, IReadOnlyList<Layer> layers, Func<float, float>? open = null, float sMin = 0, float sMax = float.MaxValue,
+        Vector3? eye = null)
     {
         int first = (int)MathF.Ceiling(MathF.Max(from, sMin) / Segment), last = (int)MathF.Floor(MathF.Min(to, sMax - Segment) / Segment);
         int count = 0;
         foreach (var layer in layers.Where(l => l.Smooth))
-            count += Tube(scene, t, layer, first, last, open, sMin, sMax);
+            count += Tube(scene, t, layer, first, last, open, sMin, sMax, eye);
         foreach (var layer in layers.Where(l => !l.Smooth))
         for (int i = first; i <= last; i++)
         {
@@ -134,16 +135,20 @@ internal sealed class Tunnel
     /// <summary>
     /// The layer as a smooth tube: polygon meshes of <see cref="ChunkSegments"/> segments each, every chunk that holds
     /// a segment from <paramref name="first"/> to <paramref name="last"/>, whole (a chunk keeps its vertex count, so it
-    /// morphs from key state to key state). Its faces and normals look at the axis.
+    /// morphs from key state to key state). Its faces and normals look at the axis. Seen from <paramref name="eye"/>, the
+    /// meshes are added from the farthest to the nearest: the see-through borders of a near one would otherwise hide
+    /// the far one behind them in steps.
     /// </summary>
-    private int Tube(GroupElement scene, float t, Layer layer, int first, int last, Func<float, float>? open, float sMin, float sMax)
+    private int Tube(GroupElement scene, float t, Layer layer, int first, int last, Func<float, float>? open, float sMin, float sMax, Vector3? eye)
     {
+        var meshes = new List<(Element Mesh, int Chunk, Vector3 Middle)>();
         int minSeg = (int)MathF.Ceiling(sMin / Segment), maxSeg = (int)MathF.Floor((sMax - Segment) / Segment);
         if (sMax == float.MaxValue) maxSeg = int.MaxValue;
         int n = Math.Max(1, layer.Panels);
-        float ov = layer.Overlap, span = 360f / n;
+        float ov = layer.Overlap, ovs = layer.OverlapAlong ? ov : 0, span = 360f / n;
         int around = Math.Max(1, (int)MathF.Round(span * (1 + 2 * ov) / StepDegrees));
         bool checker = ov > 0;
+        if (checker && n % 2 != 0) throw new ArgumentException("Overlapping patches need an even number round, so that the checkerboard closes.", nameof(layer));
         int count = 0;
         for (int c = FloorDiv(first, ChunkSegments); c <= FloorDiv(last, ChunkSegments); c++)
         {
@@ -163,7 +168,7 @@ internal sealed class Tunnel
                     var rows = new (Vector3 P, Vector3 N, Vector3 B, float R)[AlongSteps + 1];
                     for (int j = 0; j <= AlongSteps; j++)
                     {
-                        float s = (i - ov + (1 + 2 * ov) * j / AlongSteps) * Segment;
+                        float s = (i - ovs + (1 + 2 * ovs) * j / AlongSteps) * Segment;
                         var f = At(s, t);
                         float k = Math.Max(open?.Invoke(s) ?? 1, 0.001f);
                         rows[j] = (f.P, f.N, f.B, Radius(s, t) * layer.Scale * k * inset);
@@ -211,10 +216,20 @@ internal sealed class Tunnel
                 if (idx.Count == 0) continue;
                 var data = new PolyMeshData(pos.ToArray(), nor.ToArray(), uv.ToArray(), idx.ToArray());
                 string name = checker ? $"{layer.Name}{(parity == 0 ? "A" : "B")}{c}" : $"{layer.Name}{c}";
-                scene.Add(Wall(new PolyMeshElement(name, data), layer, layer.Colour(s0 * n), layer.Texture(s0 * n)));
+                var middle = Vector3.Zero;
+                for (int q = 0; q < pos.Count; q += 3) middle += new Vector3(pos[q], pos[q + 1], pos[q + 2]);
+                meshes.Add((Wall(new PolyMeshElement(name, data), layer, layer.Colour(s0 * n), layer.Texture(s0 * n)), c, middle / (pos.Count / 3)));
                 count++;
             }
         }
+        // whole chunks, by the middle of their first half; the two halves of a chunk keep their order (the second,
+        // nearer the axis, after the first), or the second would hide the first's borders
+        if (eye is { } e)
+        {
+            var far = meshes.GroupBy(m => m.Chunk).ToDictionary(g => g.Key, g => Vector3.Distance(g.First().Middle, e));
+            meshes = meshes.OrderByDescending(m => far[m.Chunk]).ToList();
+        }
+        foreach (var m in meshes) scene.Add(m.Mesh);
         return count;
     }
     private static int FloorDiv(int a, int b) => (int)MathF.Floor((float)a / b);

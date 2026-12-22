@@ -215,13 +215,14 @@ internal sealed class Intro
     private void SunHalo(Vector3 cam)
     {
         var toCam = Vector3.Normalize(cam);
-        // six stacked translucent disks: a soft corona, brightest next to the sun
-        for (int i = 0; i < 6; i++)
+        // a soft corona: two glows that fade to nothing (Svit.png), a wide faint one and a brighter one next to the
+        // sun (stacked plain disks made dark rings: each hid the sky behind the next)
+        (float R, float Alpha, float Back)[] glows = [(SunR * 6.5f, 0.45f, 3f), (SunR * 2.6f, 0.6f, 2.5f)];
+        for (int i = 0; i < glows.Length; i++)
         {
-            float r = SunR * (1.15f + 0.5f * i + 0.06f * i * i);
-            var halo = Glow(new DiskElement($"VZiara{i}") { InnerRadius = 0, OuterRadius = r, SweepAngle = 360, QualityX = 40, QualityY = 1 },
-                C(1f, 0.8f - 0.04f * i, 0.5f - 0.04f * i), 0.22f * MathF.Pow(0.68f, i));
-            Place(halo, -toCam * (2.5f + i * 0.3f)); // behind the sun as seen from the camera
+            var halo = Glow(new DiskElement($"VZiara{i}") { InnerRadius = 0, OuterRadius = glows[i].R, SweepAngle = 360, QualityX = 40, QualityY = 2 },
+                C(1f, 0.82f, 0.55f), glows[i].Alpha, "Svit.png", glow: 1.5f);
+            Place(halo, -toCam * glows[i].Back); // behind the sun as seen from the camera, the wide one further back
             PointZ(halo, toCam);
             scene.Add(halo);
         }
