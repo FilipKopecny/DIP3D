@@ -176,20 +176,50 @@ internal sealed class Cosmos
 
     // ================================================================== the tunnel's mouth
 
-    private static readonly Tunnel Trail = new()
+    /// <summary>The tunnel trailing off behind the mouth, winding wider and wider into the nebulae, far out of sight.</summary>
+    private static Vector3 TrailCenter(float s, float t)
     {
-        // the tunnel trailing off behind the mouth into the nebulae
-        Center = (s, t) => new Vector3(-s, 1.2f * MathF.Sin(0.12f * s + 0.4f * t) * Smooth(0, 6, s), 2.5f * MathF.Sin(0.08f * s - 0.3f * t) * Smooth(0, 6, s)),
-        Radius = (s, t) => 2.5f * (1 + 0.1f * MathF.Sin(0.5f * s - 2 * t)),
-        Segment = 2f,
-    };
+        // near the mouth along -X, winding a little
+        float k = Smooth(0, 6, s);
+        var near = new Vector3(-s, 1.2f * MathF.Sin(0.12f * s + 0.4f * t) * k, 2.5f * MathF.Sin(0.08f * s - 0.3f * t) * k);
+        // further on, in the opening shot's own directions: away from its camera, off to the left and rising (straight away, the
+        // bright mouth and the tube's near part would hide it), in wide S-bends that grow with the distance, so perspective keeps them apart on the
+        // screen like a road winding to the horizon. Their phase follows the distance's logarithm, so each bend turns
+        // about as much on the screen, near or far, and the tube is equally steep all along
+        var far = TrailAway * s
+                + TrailLeft * (s * (0.4f + 0.28f * MathF.Sin(4 * MathF.Log(1 + s) + 0.3f * t)))
+                + Vector3.UnitY * (s * (0.22f + 0.12f * MathF.Sin(3 * MathF.Log(1 + s) - 0.2f * t)));
+        return Vector3.Lerp(near, far, Smooth(4, 24, s));
+    }
+
+    /// <summary>The opening shot's line of sight (from its camera to its first target) and its left.</summary>
+    private static readonly Vector3 TrailAway = Vector3.Normalize(new Vector3(3, 0.3f, 0) - new Vector3(15, 2.5f, 7.5f)),
+        TrailLeft = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, TrailAway));
+    private static float TrailRadius(float s, float t) => 2.5f * (1 + 0.1f * MathF.Sin(0.5f * s - 2 * t));
+
+    /// <summary>Its near part, smooth tube meshes with the paintings.</summary>
+    private static readonly Tunnel Trail = new() { Center = TrailCenter, Radius = TrailRadius, Segment = 2f };
+
+    /// <summary>Its far part, in longer segments: from afar only the swirling lining, as cones.</summary>
+    private static readonly Tunnel TrailFar = new() { Center = TrailCenter, Radius = TrailRadius, Segment = 3f };
+
+    /// <summary>Where the near part ends and the far part goes on, and where the far part ends (inside the sky sphere).</summary>
+    private const float TrailNear = 40, TrailEnd = 360;
+
+    /// <summary>The far part's lining, its glow fading a little with the distance.</summary>
+    private static readonly Tunnel.Layer[] FarWalls =
+    [
+        new("TunelDial", 1.25f, _ => "TunelSen.png", i => Mul(C(1f, 0.94f, 1f), 1 - 0.5f * Smooth(TrailNear, TrailEnd, i * 3f)), SpinPerSecond: -24, Glow: 1.2f),
+    ];
 
     private void Tube()
     {
         // it spits them out, then shrinks back into itself and is gone
         float close = 1 - Smooth(6, 10, t);
         if (close <= 0) return;
-        Trail.Build(scene, t, 0, 40, Warp.WallsOutside, s => close * (1 - 0.6f * Smooth(10, 40, s)), sMin: 0, sMax: 40);
+        Trail.Build(scene, t, 0, TrailNear, Warp.WallsOutside, _ => close, sMin: 0, sMax: TrailNear);
+        // the far part narrows to a thread towards its end, so that it melts into the distance
+        TrailFar.Build(scene, t, TrailNear, TrailEnd, FarWalls, s => close * (1 - 0.92f * Smooth(140, TrailEnd, s)), sMin: TrailNear, sMax: TrailEnd);
         // a glowing collar round the mouth hides the ends of the wall's pictures
         var collar = Glow(new TorusElement("UstaObruc") { TubeRadius = 0.55f * close, RingRadius = Trail.Radius(0, t) * 1.12f * close, QualityX = 12, QualityY = 40 },
             C(1f, 1f, 1f), 1f, "TunelSen.png", glow: 1.5f);

@@ -67,7 +67,7 @@ dotnet run --project src\Overbryce.App -- samples\Lumina\Lumina.ani --frames out
 | 137.5–140.8 | `KamPred` | From ahead: they tumble free, head over heels |
 | 140.8–143.5 | `KamTunel` | Chasing them again, now in a corkscrew; light grows at the end |
 | 143.5–145 | `KamPrilba` | First person: into the light, white |
-| 145–149.5 | `KamVyvrh` | Outer space: the tunnel's mouth spits them out, tumbling, and closes behind them |
+| 145–149.5 | `KamVyvrh` | Outer space: the tunnel's mouth spits them out, tumbling, and closes behind them. The tunnel winds away behind the mouth and thins out into the distance |
 | 149.5–154.5 | `KamZjavenie` | The camera tilts up from them to the dancer, enormous, condensing out of the sky as a nebula and dancing in his ring of fire |
 | 154.5–158 | `KamPrilba` | First person: he turns to the creator, who opens his eyes and points at him |
 | 158–161.5 | `KamSpomienka` | A flash and a ray from the finger: the first memory, the mountains, unfolds before him, and veils of memories gather all round him |
@@ -96,6 +96,7 @@ Beyond the portal come three more worlds: the warp tunnel (`Tunel…` key states
   - The tube is cut into meshes of four segments. Each keeps its vertices from key state to key state, so it morphs smoothly in between.
   - Inside, most of the walls' light comes from two lights that travel with the riders, one of them off the axis. So the walls shade with the tunnel's bends, one side of the pipe is darker than the other, and in the modern look the riders cast shadows on them. Seen from outside, the walls only glow.
   - Inside, a violet fog swallows the far tunnel.
+- **The tunnel in outer space** runs 360 units behind its mouth. Its first 40 units are the same smooth walls. Beyond, only the swirling lining goes on, as cones. Its bends follow the distance's logarithm in the opening shot's own directions, so each bend turns about as much on the screen, near or far. Towards its end it narrows to a thread.
 - **Outer space** is hundreds of units across, so its cameras set the 2.4 far plane (`CameraElement.Far`) to 460. It has the opening's sky: the same nebula sphere travelling with the camera and small twinkling stars. Far swirls of light (`Ziara1`, `Ziara2`, made from the two Haluz pictures) turn slowly behind the figures.
 - **The figures** are nebulae in the shapes of two 3D figures:
   - The 3D figures are built at about human size from cones between joints. `Kit.Scale` makes them about thirty times larger.
