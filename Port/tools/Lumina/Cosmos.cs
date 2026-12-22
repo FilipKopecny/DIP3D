@@ -218,14 +218,16 @@ internal sealed class Cosmos
         // near the mouth along -X, winding a little
         float k = Smooth(0, 6, s);
         var near = new Vector3(-s, 1.2f * MathF.Sin(0.12f * s + 0.4f * t) * k, 2.5f * MathF.Sin(0.08f * s - 0.3f * t) * k);
-        // further on, in the opening shot's own directions: away from its camera, off to the left and rising (straight away, the
+        // further on, in the opening shot's own directions: away from its camera, off to the left and down towards the picture's corner (straight away, the
         // bright mouth and the tube's near part would hide it), in wide S-bends that grow with the distance, so perspective keeps them apart on the
-        // screen like a road winding to the horizon. Up and down a quarter of a bend later than left and right, so it corkscrews. Their phase follows the distance's logarithm, so each bend turns
+        // screen like a road winding to the horizon. Their phase follows the distance's logarithm, so each bend turns
         // about as much on the screen, near or far, and the tube is equally steep all along
+        // past the loop it leaves the corner up and to the left, so that its end, a thread, stays in view
+        float g = Smooth(110, TrailEnd, s);
         var far = TrailAway * s
-                + TrailLeft * (s * (0.4f + 0.28f * MathF.Sin(4 * MathF.Log(1 + s) + 0.3f * t)))
-                + Vector3.UnitY * (s * (0.22f + 0.2f * MathF.Cos(4 * MathF.Log(1 + s) + 0.3f * t)));
-        return Vector3.Lerp(near, far, Smooth(4, 24, s));
+                + TrailLeft * (s * (0.55f + 0.35f * g + 0.22f * (1 - 0.6f * g) * MathF.Sin(4 * MathF.Log(1 + s) + 0.3f * t)))
+                - Vector3.UnitY * (s * (0.38f - 0.5f * g + 0.08f * MathF.Cos(4 * MathF.Log(1 + s) + 0.3f * t)));
+        return Vector3.Lerp(near, far, Smooth(12, 60, s));
     }
 
     /// <summary>The opening shot's line of sight (from its camera to its first target) and its left.</summary>

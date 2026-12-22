@@ -225,6 +225,8 @@ internal static class Kit
 
     public static float Clamp01(float x) => Math.Clamp(x, 0f, 1f);
     public static float Lerp(float a, float b, float t) => a + (b - a) * t;
+
+    public static Rgba Mix(Rgba a, Rgba b, float k) => C(Lerp(a.R, b.R, k), Lerp(a.G, b.G, k), Lerp(a.B, b.B, k), Lerp(a.A, b.A, k));
     public static Vector3 Lerp(Vector3 a, Vector3 b, float t) => a + (b - a) * t;
 
     /// <summary>Smoothstep from 0 at <paramref name="e0"/> to 1 at <paramref name="e1"/>.</summary>

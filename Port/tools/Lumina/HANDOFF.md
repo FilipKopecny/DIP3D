@@ -4,7 +4,7 @@ For the session that writes the next chapter of Lumina. Read this first, then [s
 
 ## Where the film stands
 
-- **Length:** Lumina runs 190.6 s:
+- **Length:** Lumina runs 194.6 s:
 
   | Film time (s) | Chapter | Class |
   |---|---|---|
@@ -13,7 +13,7 @@ For the session that writes the next chapter of Lumina. Read this first, then [s
   | 87–127 | Under the sea, into the portal | `Depths` |
   | 127–145 | The space-time tunnel | `Warp` |
   | 145–176.6 | Outer space: the figures and the memories | `Cosmos` |
-  | 176.6–190.6 | The inner ride and the void | `Inner` |
+  | 176.6–194.6 | The inner ride and the void | `Inner` |
 
 - **The last chapter's request is done.** It asked for:
   - the astronaut and the creature entering the portal, with an effect;
@@ -29,7 +29,7 @@ For the session that writes the next chapter of Lumina. Read this first, then [s
   - The memories are see-through veils all round him.
   - The user added pictures to `samples/Lumina` for it: the paintings as JPEGs at a higher resolution, two neon swirls (`Haluz1`, `Haluz2`) and four mountain photographs. `Pictures.cs` makes the 2.4 pictures from them; the scene uses only what it makes.
 - **First person:** 13 of the 70 new seconds are through the helmet (about 1/5).
-- **The next chapter starts at 190.6 s,** in the void (`Inner.cs`, the `KamPrazdno` shot). The astronaut drifts alone, small and far from the camera, lit by a soft violet light; the black veil closes over the last second. The creature stayed behind in outer space, by the second tunnel's entrance (`Cosmos.cs`, `Pair()`).
+- **The next chapter starts at 194.6 s,** in the void (`Inner.cs`, the `KamPrazdno` shot). The astronaut drifts alone, small and far from the camera, lit by a soft violet light; the black veil closes over the last second. The creature stayed behind in outer space, by the second tunnel's entrance (`Cosmos.cs`, `Pair()`).
 - **The film is generated, not edited by hand.** All of it is C# in `tools/Lumina`, and running the tool rewrites `samples/Lumina/Lumina.ani` and every texture.
 
 ## Ground rules from the user
@@ -114,6 +114,7 @@ Inside `Compose()`:
   - `Smooth` makes the layer a smooth tube of polygon meshes instead: a patch per painting from an atlas (`Cell`), and `Overlap` to cross-fade the patches. `Lit` is the share of a wall's colour that comes from the lights instead of its glow. The warp's walls are lit inside (`Warp.Walls`) and pure glow outside (`Warp.WallsOutside`, also the tube's end in `Cosmos`), because their faces look at the axis.
   - Each mesh holds four whole segments and keeps its vertex count, so it morphs between key states. A mesh whose vertex count changed would jump.
   - Overlapping patches alternate between two meshes, a checkerboard, so they need an even number round. `OverlapAlong: false` overlaps them round the ring only: the inner tunnel's camera sits so close that patches overlapping along it showed jagged corners.
+  - `Opacity` fades a layer out along the tunnel, a mesh (four segments) at a time, into a layer added before it, further out; where it is 0 the layer is left out. The inner tunnel's memories fade so into the mucosa of the birth canal.
   - Give `Build` the `eye` (where the camera is: the rider, in the tunnel shots). The meshes are then added from the farthest to the nearest, the two halves of a chunk in order.
 - `Riders.cs`: `Astronaut(...)` and `Creature(...)` place the two in any frame (`Kit.Orient`), `Float` and `Superman` are poses, and `Veil` is the white or black sphere around the camera at the cuts.
 - `Figures.cs`: the dancer and the creator, built from `Limb` cones between joints computed per key state.
@@ -141,7 +142,7 @@ dotnet run --project tools\Lumina -c Release -- --preview cosmos $env:TEMP\lumin
 
 - **Something passing too close to a low camera.** At the shore the mantas crossed past the shallows camera and filled the frame (4b7b60c). Measure the distances in the *interpolated* animation (`animation.Evaluate(t)`), the way `Program.cs` does for the fly-by, not only at the key states.
 - **Things rolled on edge on the small moon.** The ground a few units away is tilted by tens of degrees, so flying things should keep level with the camera's ground, not their own.
-- **File size.** `Lumina.ani` is saved zipped (`animation.Compressed = true` in `Program.cs`): 7 MB, holding 44 MB of text, plus 16 MB of tube meshes in `Lumina.meshes`. The tool prints the sizes of the `.ani`. GitHub warns above 50 MB and refuses files above 100 MB. Keep culling and key-state density in mind, and report the size. The text, not the zip, is what the editor parses on every open.
+- **File size.** `Lumina.ani` is saved zipped (`animation.Compressed = true` in `Program.cs`): 7 MB, holding 44 MB of text, plus 18 MB of tube meshes in `Lumina.meshes`. The tool prints the sizes of the `.ani`. GitHub warns above 50 MB and refuses files above 100 MB. Keep culling and key-state density in mind, and report the size. The text, not the zip, is what the editor parses on every open.
 - **Rendering speed.** The jungle shots render at about 10 fps, so the editor plays them slower than real time. Rendering to frames is unaffected.
 - **A picture upside down or mirrored** on a Bezier sheet: check the photographs in a still, against the original. A Bezier patch takes a texture's width along its second direction and its height along its first, so a picture laid on it the obvious way turns a quarter. `Canvas` in `Cosmos.cs` accounts for this.
 - **Card edges and white holes.** A JPEG has no alpha channel, so its pure white turns see-through and makes ragged holes. Make a PNG with alpha from it (`Pictures.Wall`), feathered at its borders if its edges would show.

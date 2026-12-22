@@ -167,8 +167,6 @@ internal sealed class Warp
         Riders.Veil(scene, cam, veil, C(1f, 0.98f, 0.96f));
     }
 
-    private static Rgba Mix(Rgba a, Rgba b, float k) => C(Kit.Lerp(a.R, b.R, k), Kit.Lerp(a.G, b.G, k), Kit.Lerp(a.B, b.B, k), Kit.Lerp(a.A, b.A, k));
-
     // ================================================================== the tube
 
     private void Wall()

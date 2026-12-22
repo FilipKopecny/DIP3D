@@ -18,7 +18,7 @@ The basic workflow:
 
 ### New sample: Lumina
 
-[samples/Lumina](samples/Lumina/README.md) is a 190-second animation made for the port, with up to 2,728 elements and hierarchies up to eleven levels deep. It opens on a planetary system with nested orbits, where a lander shoots past the camera on its way in. On the moon, an astronaut lands among glowing fungi and crystals and meets one of the locals, who leads him across the jungle to the ocean and down into an underwater canyon. A portal there takes them through a space-time tunnel into outer space, where two enormous cosmic figures show him his memories and send him on into a void.
+[samples/Lumina](samples/Lumina/README.md) is a 195-second animation made for the port, with up to 2,728 elements and hierarchies up to eleven levels deep. It opens on a planetary system with nested orbits, where a lander shoots past the camera on its way in. On the moon, an astronaut lands among glowing fungi and crystals and meets one of the locals, who leads him across the jungle to the ocean and down into an underwater canyon. A portal there takes them through a space-time tunnel into outer space, where two enormous cosmic figures show him his memories and send him on into a void.
 
 ![Lumina: the astronaut meets the creature in the crystal grove](docs/images/lumina-meeting.png)
 

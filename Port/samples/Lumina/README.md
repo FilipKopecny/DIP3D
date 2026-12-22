@@ -1,6 +1,6 @@
 # Lumina
 
-A 190-second animation made with Overbryce for the port. It opens on a planetary system seen from afar: a ringed gas giant circles its sun, and the small moon Lumina and a moonlet circle the giant. A lander comes in from deep space, shoots past the camera and heads for Lumina.
+A 195-second animation made with Overbryce for the port. It opens on a planetary system seen from afar: a ringed gas giant circles its sun, and the small moon Lumina and a moonlet circle the giant. A lander comes in from deep space, shoots past the camera and heads for Lumina.
 
 On the moon it touches down, and an astronaut walks down the ramp and hops through a forest of glowing fungi, ferns and spinning-ring trees. Jellyfish drift and manta-like fliers circle overhead. The astronaut touches a crystal, which flares up, and meets one of the locals.
 
@@ -75,10 +75,10 @@ dotnet run --project src\Overbryce.App -- samples\Lumina\Lumina.ani --frames out
 | 165–168.5 | `KamSlnko` | The third: the sunset becomes a sun, glowing; he reaches out to it; a last flash ends the memories |
 | 168.5–173.5 | `KamSmer` | Wide: a dark opening appears below the dancer's hand, the creator's ray points at it, and the creature stays behind and waves |
 | 173.5–176.5 | `KamVtah` | Close behind him: the opening draws him in, and all goes dark |
-| 176.5–180.5 | `KamTunel2` | The inner ride: a dark tunnel lined with his memories drags him on, limp and turning |
-| 180.5–184 | `KamPrilba` | First person: down the tunnel of memories |
-| 184–186.5 | `KamTunel2` | The memories fade and the walls fall away into the dark |
-| 186.5–190.6 | `KamPrazdno` | The void: the camera falls back, and he dwindles alone in the dark |
+| 176.6–180.6 | `KamTunel2` | The inner ride: a dark, winding tunnel lined with his memories drags him on, limp and turning |
+| 180.6–184.6 | `KamPrilba` | First person: down the tunnel of memories, round its bends |
+| 184.6–190.6 | `KamTunel2` | The memories dissolve into pink mucosa with folds and veins, and the dark ahead glows a deep red: a birth canal; then the walls fall away into the dark |
+| 190.6–194.6 | `KamPrazdno` | The void: the camera falls back, and he dwindles alone in the dark |
 
 The opening is a miniature of the story's world at about 1/8 scale, with its own sky and camera. The sky sphere travels with that camera, so the system can be up to 95 units away; Overbryce's far plane is at 100. The story's elements first appear in the key state at 16 s, and the intro's last key state is one frame earlier, so the cut is clean.
 
@@ -88,7 +88,7 @@ Under water the clear colour would show through the fog, so a large sphere in th
 
 Beyond the portal come three more worlds: the warp tunnel (`Tunel…` key states), outer space (`Vesmir…`) and the inner ride (`Vnutro…`). Each starts one frame after the last key state of the world before, behind a white or black veil (a small glowing sphere around the active camera). Both key states at each cut are motion boundaries, as at the dive, and the scene's own values ease there too, so the fog of one world does not overshoot towards the next.
 
-- **The tunnels** follow a centre line that undulates in time, in segments. The layers of the walls turn in opposite directions. The riders slide along the centre line, rolled round it. The inner tunnel's walls are smooth tubes like the warp tunnel's (below): the three 1998 photographs (`SnSteny`), six round each segment, cross-fading round the ring into each other and along it into the dark of an outer cone.
+- **The tunnels** follow a centre line that undulates in time, in segments. The layers of the walls turn in opposite directions. The riders slide along the centre line, rolled round it. The inner tunnel's walls are smooth tubes like the warp tunnel's (below): the three 1998 photographs (`SnSteny`), six round each segment, cross-fading round the ring into each other and along it into the dark of an outer cone. Towards its end the memories blush pink and fade, a mesh at a time, into a tube of mucosa just outside them (`Sliznica`), which rises out of the dark as they go.
 - **The warp tunnel** opens right by the swirl the portal lets them out of, and its mouth hardly moves while the rest undulates. A glowing torus rings the mouth. Its walls are smooth tubes, polygon meshes (new in 2.4):
   - A lining of swirling light, mirrored from patch to patch, so its pattern runs on without a seam.
   - In front of it the paintings, six round each segment, each on its own curved patch, taken from one picture of all five (`TunelMalby`).
@@ -96,7 +96,7 @@ Beyond the portal come three more worlds: the warp tunnel (`Tunel…` key states
   - The tube is cut into meshes of four segments. Each keeps its vertices from key state to key state, so it morphs smoothly in between.
   - Inside, most of the walls' light comes from two lights that travel with the riders, one of them off the axis. So the walls shade with the tunnel's bends, one side of the pipe is darker than the other, and in the modern look the riders cast shadows on them. Seen from outside, the walls only glow.
   - Inside, a violet fog swallows the far tunnel.
-- **The tunnel in outer space** runs 360 units behind its mouth. Its first 40 units are the same smooth walls. Beyond, only the swirling lining goes on, as cones. Its bends follow the distance's logarithm in the opening shot's own directions, so each bend turns about as much on the screen, near or far. Towards its end it narrows to a thread.
+- **The tunnel in outer space** runs 360 units behind its mouth. Its first 40 units are the same smooth walls. Beyond, only the swirling lining goes on, as cones. It runs off to the left of the opening shot's camera, winds down towards the corner of the picture, and then rises to the upper left, so its end, a thread, stays in view. Its bends follow the distance's logarithm, so each bend turns about as much on the screen, near or far. Towards its end it narrows to a thread.
 - **Outer space** is hundreds of units across, so its cameras set the 2.4 far plane (`CameraElement.Far`) to 460. It has the opening's sky: the same nebula sphere travelling with the camera and small twinkling stars. Everything in it is soft:
   - Far nebulae (`Hmla1`, `Hmla2`: the two Haluz pictures, blurred) turn slowly off to the side of the figures.
   - Milky galaxies (`Galaxia1`, `Galaxia2`) lie far away at a slant.
@@ -136,7 +136,7 @@ Key states are 0.04 to 1 s apart, closer where the motion is fast, 505 in all. O
 
 The manta flock that follows the pair changes its element names at two camera cuts, with a key state one frame before each, the same way as the cut from the opening. Each of its three sweeps can then start where its shot needs it. On so small a moon the ground under a manta a few units away is tilted by tens of degrees, so in the tracking shot the mantas fly level with the camera's ground rather than their own, or they would look rolled on edge. At the shore they gather in a loose arc behind him, noses to him and tails outwards; on the way they arc high over him, so that none of them passes close to the low camera in the shallows. Their tails are softer than the circling flock's glowing spikes: three short, dim, jointed pieces that droop and curl after the wing beat.
 
-The jungle has about 2,700 elements in the busiest key state. To keep the file and the rendering manageable, the generator samples the cameras every 0.1 s and at every key state, and leaves out each scenery group that no camera sees between a key state and the next: outside the view, beyond the fog, or behind the moon's horizon. The file is a ZIP archive of 7 MB, holding 44 MB of text (see [the file format](../../docs/ani-format.md#compressed-files-24)). The meshes of the two tunnels' walls are in `Lumina.meshes` next to it (16 MB). The jungle shots render at roughly 10 frames per second, so the editor plays them slower than real time; rendered to video, the film runs at full speed.
+The jungle has about 2,700 elements in the busiest key state. To keep the file and the rendering manageable, the generator samples the cameras every 0.1 s and at every key state, and leaves out each scenery group that no camera sees between a key state and the next: outside the view, beyond the fog, or behind the moon's horizon. The file is a ZIP archive of 7 MB, holding 44 MB of text (see [the file format](../../docs/ani-format.md#compressed-files-24)). The meshes of the two tunnels' walls are in `Lumina.meshes` next to it (18 MB). The jungle shots render at roughly 10 frames per second, so the editor plays them slower than real time; rendered to video, the film runs at full speed.
 
 ## Modern rendering
 
@@ -173,7 +173,7 @@ None were downloaded. They come from two sources:
   - fauna and effects: the crystals, the manta wings, the jellyfish and the dust;
   - the jungle and the sea: the undergrowth (`Podrast`), the ocean, the moon seen from afar with its jungle and ocean (`PovrchMore`);
   - the depths: the seabed, the canyon rock, kelp, fish, starfish, the portal's swirl and the lamp's beam;
-  - beyond the portal: the dark (`Tma`), a soft glow (`Svit`, also the sun's corona in the opening), the far nebulae (`Hmla1`, `Hmla2`), the galaxies (`Galaxia1`, `Galaxia2`), the quasar's disk (`Akrecia`) and a soft ray (`Luc`);
+  - beyond the portal: the dark (`Tma`), a soft glow (`Svit`, also the sun's corona in the opening), the far nebulae (`Hmla1`, `Hmla2`), the galaxies (`Galaxia1`, `Galaxia2`), the quasar's disk (`Akrecia`), a soft ray (`Luc`) and the mucosa of the birth canal (`Sliznica`, repeating seamlessly both ways);
   - the 3D figures' materials, which their pictures are rendered from: the dreamy marbling (`Snivy`), the ring of fire (`OhnivyKruh`), the shadow (`Tien`) and the beard (`Brada`). The film itself does not use them;
   - the figures as nebulae (`SivaHmla…`, `StvHmla…`), see above;
   - the memories (`SnMFK0`/`1`, `SnOli0`/`1`, `SnSlnko0`/`1` and the four photographs): each picture blurred and enlarged to 512 pixels, gently swirled, with more colour and a bloom of its own light, tinted, and fading into the sky through a long, wispy edge. Each 1998 photograph comes in two takes, which morph into each other. The inner tunnel's lining keeps the 2.3 versions (`SnMFK`, `SnOli`, `SnSlnko`).

@@ -213,6 +213,48 @@ internal static class Pictures
         Memory(Path.Combine(given, "___TemnosmrecinskePlesa.jpg"), Path.Combine(dir, "SnTemno.png"), 761, new Vector3(0.9f, 1f, 0.85f), 0.5f, 0.55f, 0.95f, -0.25f);
         // the inner tunnel's walls: the three 1998 photographs in one picture, whole, feathered into the dark behind them
         Atlas(new[] { "MFK.bmp", "oli.bmp", "Slnko.BMP" }.Select(n => Path.Combine(originals, n)).ToArray(), Path.Combine(dir, MemoryAtlas), MemoryGrid, 0.2f);
+        // the end of the inner tunnel, a birth canal: pink mucosa
+        Mucosa(Path.Combine(dir, MucosaWall));
+    }
+
+    /// <summary>The birth canal's walls: mucosa, repeating seamlessly both ways.</summary>
+    public const string MucosaWall = "Sliznica.png";
+
+    /// <summary>
+    /// Pink mucosa, soft as if seen through tears: folds across it (they run round the tunnel), a mottled red, and
+    /// branching veins, all blurred. Its noise repeats, so the picture runs on seamlessly round the tunnel and along it.
+    /// </summary>
+    private static void Mucosa(string target)
+    {
+        const int Cell = 512;
+        var wall = new Picture(Cell, Cell);
+        {
+            const int seed = 1701;
+            var c = new Vector3[Cell * Cell];
+            for (int y = 0; y < Cell; y++)
+            for (int x = 0; x < Cell; x++)
+            {
+                float u = (x + 0.5f) / Cell, v = (y + 0.5f) / Cell;
+                // folds: ridges across, wavering; light on their crests, dark red in the grooves
+                float fold = 0.5f + 0.5f * MathF.Sin(2 * MathF.PI * (4 * v + 0.35f * Fbm(u, v, 3, 3, seed)));
+                fold = MathF.Pow(fold, 1.6f);
+                float mottle = Fbm(u, v, 6, 4, seed + 1);
+                // veins: the thin lines where a warped noise crosses its middle, two sizes
+                float w1 = MathF.Abs(Fbm(u + 0.15f * Fbm(u, v, 4, 2, seed + 2), v, 3, 4, seed + 3) - 0.5f);
+                float w2 = MathF.Abs(Fbm(u, v + 0.1f * Fbm(u, v, 5, 2, seed + 4), 7, 3, seed + 5) - 0.5f);
+                float vein = MathF.Max(1 - Kit.Smooth(0, 0.018f, w1), 0.6f * (1 - Kit.Smooth(0, 0.01f, w2)));
+                var flesh = Vector3.Lerp(new Vector3(0.55f, 0.1f, 0.16f), new Vector3(1f, 0.6f, 0.64f), 0.2f + 0.65f * fold);
+                flesh *= 0.85f + 0.3f * mottle;
+                c[y * Cell + x] = Vector3.Lerp(flesh, new Vector3(0.45f, 0.05f, 0.18f), 0.75f * vein);
+            }
+            var soft = Picture.Blur(c, Cell, Cell, 2.5f);
+            for (int i = 0; i < Cell * Cell; i++)
+            {
+                wall.Rgb[i] = soft[i];
+                wall.A[i] = 1;
+            }
+        }
+        wall.Save(target);
     }
 
     /// <summary>The memories side by side for the inner tunnel's walls, <see cref="MemoryGrid"/> × <see cref="MemoryGrid"/> cells.</summary>

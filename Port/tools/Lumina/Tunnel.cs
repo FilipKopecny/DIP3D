@@ -59,20 +59,27 @@ internal sealed class Tunnel
     /// into their neighbours, and alternate patches (a checkerboard) go into two meshes, the second a hair nearer the
     /// axis: a picture feathered at its borders then fades straight into the next one, with no gap between them.
     /// </para>
+    /// <para>
+    /// <paramref name="Opacity"/> per segment (for a smooth layer, per mesh of <see cref="ChunkSegments"/> segments, from
+    /// its first) fades the layer out along the tunnel into a layer behind it; where it is 0 the layer is left out.
+    /// </para>
     internal sealed record Layer(string Name, float Scale, Func<int, string> Texture, Func<int, Rgba> Colour, float Alpha = 1, float SpinPerSecond = 0, float Glow = 1, int Panels = 0,
-        bool Smooth = false, Func<int, int>? Cell = null, int AtlasGrid = 1, float Overlap = 0, float Lit = 0, bool OverlapAlong = true);
+        bool Smooth = false, Func<int, int>? Cell = null, int AtlasGrid = 1, float Overlap = 0, float Lit = 0, bool OverlapAlong = true,
+        Func<int, float>? Opacity = null);
+
+    private static float OpacityOf(Layer layer, int id) => layer.Opacity?.Invoke(id) ?? 1;
 
     /// <summary>
     /// A wall's material: it glows in the layer's colour, but the <see cref="Layer.Lit"/> share of it comes from the
     /// lights instead, so the walls shade with the tunnel's bends and darken away from the lights.
     /// </summary>
-    private static T Wall<T>(T e, Layer layer, Rgba colour, string texture) where T : Element
+    private static T Wall<T>(T e, Layer layer, Rgba colour, string texture, float opacity = 1) where T : Element
     {
-        Kit.Glow(e, colour, layer.Alpha, texture, layer.Glow);
+        Kit.Glow(e, colour, layer.Alpha * opacity, texture, layer.Glow);
         float lit = layer.Lit;
         if (lit <= 0) return e;
         e.Emission = new Rgba(colour.R * (1 - lit), colour.G * (1 - lit), colour.B * (1 - lit), 1);
-        e.Diffuse = new Rgba(MathF.Min(1, colour.R * lit), MathF.Min(1, colour.G * lit), MathF.Min(1, colour.B * lit), layer.Alpha);
+        e.Diffuse = new Rgba(MathF.Min(1, colour.R * lit), MathF.Min(1, colour.G * lit), MathF.Min(1, colour.B * lit), layer.Alpha * opacity);
         e.Ambient = new Rgba(colour.R * lit * 0.3f, colour.G * lit * 0.3f, colour.B * lit * 0.3f, 1);
         return e;
     }
@@ -94,7 +101,7 @@ internal sealed class Tunnel
         {
             float s0 = i * Segment, s1 = s0 + Segment;
             float k = open?.Invoke(s0) ?? 1;
-            if (k <= 0.02f) continue;
+            if (k <= 0.02f || layer.Panels == 0 && OpacityOf(layer, i) <= 0) continue;
             var p0 = Center(s0, t);
             var p1 = Center(s1, t);
             var d = p1 - p0;
@@ -113,7 +120,7 @@ internal sealed class Tunnel
                 TopRadius = Radius(s1, t) * layer.Scale * wide * k,
                 Height = len + 2 * over,
                 QualityX = 20, QualityY = 2,
-            }, layer.Colour(i), layer.Alpha, layer.Texture(i), layer.Glow);
+            }, layer.Colour(i), layer.Alpha * OpacityOf(layer, i), layer.Texture(i), layer.Glow);
             Place(cone, p0 - d * over);
             PointZ(cone, d);
             cone.Gamma = layer.SpinPerSecond * t + 47 * i;
@@ -153,7 +160,8 @@ internal sealed class Tunnel
         for (int c = FloorDiv(first, ChunkSegments); c <= FloorDiv(last, ChunkSegments); c++)
         {
             int s0 = Math.Max(c * ChunkSegments, minSeg), s1 = Math.Min(c * ChunkSegments + ChunkSegments - 1, maxSeg);
-            if (s1 < s0) continue;
+            float opacity = OpacityOf(layer, s0 * n);
+            if (s1 < s0 || opacity <= 0) continue;
             for (int parity = 0; parity < (checker ? 2 : 1); parity++)
             {
                 var pos = new List<float>();
@@ -218,7 +226,7 @@ internal sealed class Tunnel
                 string name = checker ? $"{layer.Name}{(parity == 0 ? "A" : "B")}{c}" : $"{layer.Name}{c}";
                 var middle = Vector3.Zero;
                 for (int q = 0; q < pos.Count; q += 3) middle += new Vector3(pos[q], pos[q + 1], pos[q + 2]);
-                meshes.Add((Wall(new PolyMeshElement(name, data), layer, layer.Colour(s0 * n), layer.Texture(s0 * n)), c, middle / (pos.Count / 3)));
+                meshes.Add((Wall(new PolyMeshElement(name, data), layer, layer.Colour(s0 * n), layer.Texture(s0 * n), opacity), c, middle / (pos.Count / 3)));
                 count++;
             }
         }
@@ -245,8 +253,9 @@ internal sealed class Tunnel
             float phi = layer.SpinPerSecond * t + 360f * k / n + 23 * i;
             var outward = MathF.Cos(phi * Deg) * f.N + MathF.Sin(phi * Deg) * f.B;
             int id = i * n + k;
+            if (OpacityOf(layer, id) <= 0) continue;
             var tile = Kit.Glow(new RectangleElement($"{layer.Name}{i}_{k}") { SizeX = 2 * r * MathF.Sin(half) * 1.04f, SizeY = len * 1.06f },
-                layer.Colour(id), layer.Alpha, layer.Texture(id), layer.Glow);
+                layer.Colour(id), layer.Alpha * OpacityOf(layer, id), layer.Texture(id), layer.Glow);
             Place(tile, f.P + outward * r * MathF.Cos(half));
             // the picture's top runs along the tunnel; its face looks at the axis
             Orient(tile, Vector3.Cross(f.T, -outward), f.T, -outward, tile.Name);
