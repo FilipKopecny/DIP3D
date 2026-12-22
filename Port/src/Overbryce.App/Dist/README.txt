@@ -20,7 +20,9 @@ New in 2.1: a modern renderer next to the classic 1998 look, with shadows, refle
 glow (bloom) and ambient occlusion.
 
 Files stay readable by the 1998 program and by 2.0 to 2.3 (they see a polygon mesh as an empty
-group).
+group). The exception is a compressed .ani file, a ZIP archive of the text (Lumina.ani is one, to
+keep it small): unzip it for an older program. The animation's "Compressed file" setting chooses
+the form when saving.
 
 Requirements: Windows 10 or 11 (x64) and a graphics card with OpenGL 3.3.
 

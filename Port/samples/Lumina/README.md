@@ -82,7 +82,7 @@ Key states are 0.04 to 1 s apart, closer where the motion is fast, 247 in all. O
 
 The manta flock that follows the pair changes its element names at two camera cuts, with a key state one frame before each, the same way as the cut from the opening. Each of its three sweeps can then start where its shot needs it. On so small a moon the ground under a manta a few units away is tilted by tens of degrees, so in the tracking shot the mantas fly level with the camera's ground rather than their own, or they would look rolled on edge. At the shore they gather in a loose arc behind him, noses to him and tails outwards; on the way they arc high over him, so that none of them passes close to the low camera in the shallows. Their tails are softer than the circling flock's glowing spikes: three short, dim, jointed pieces that droop and curl after the wing beat.
 
-The jungle has about 2,700 elements in the busiest key state. To keep the file and the rendering manageable, the generator samples the cameras every 0.1 s and at every key state, and leaves out each scenery group that no camera sees between a key state and the next: outside the view, beyond the fog, or behind the moon's horizon. The file is about 37 MB. The jungle shots render at roughly 10 frames per second, so the editor plays them slower than real time; rendered to video, the film runs at full speed.
+The jungle has about 2,700 elements in the busiest key state. To keep the file and the rendering manageable, the generator samples the cameras every 0.1 s and at every key state, and leaves out each scenery group that no camera sees between a key state and the next: outside the view, beyond the fog, or behind the moon's horizon. The file is a ZIP archive of 6 MB, holding 37 MB of text (see [the file format](../../docs/ani-format.md#compressed-files-24)). The jungle shots render at roughly 10 frames per second, so the editor plays them slower than real time; rendered to video, the film runs at full speed.
 
 ## Modern rendering
 
@@ -137,4 +137,4 @@ The scene is described in code, in [tools/Lumina](../../tools/Lumina):
 dotnet run --project tools\Lumina
 ```
 
-This rewrites `Lumina.ani` and the textures in this folder.
+This rewrites `Lumina.ani` (zipped) and the textures in this folder.

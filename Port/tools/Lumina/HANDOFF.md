@@ -103,7 +103,7 @@ Inside `Compose()`:
 
 - **Something passing too close to a low camera.** At the shore the mantas crossed past the shallows camera and filled the frame (4b7b60c). Measure the distances in the *interpolated* animation (`animation.Evaluate(t)`), the way `Program.cs` does for the fly-by, not only at the key states.
 - **Things rolled on edge on the small moon.** The ground a few units away is tilted by tens of degrees, so flying things should keep level with the camera's ground, not their own.
-- **File size.** `Lumina.ani` is about 37 MB. GitHub warns above 50 MB and refuses files above 100 MB. Keep culling and key-state density in mind, and report the size.
+- **File size.** `Lumina.ani` is saved zipped (`animation.Compressed = true` in `Program.cs`): 6 MB, holding 37 MB of text. The tool prints both sizes. GitHub warns above 50 MB and refuses files above 100 MB. Keep culling and key-state density in mind, and report the size. The text, not the zip, is what the editor parses on every open.
 - **Rendering speed.** The jungle shots render at about 10 fps, so the editor plays them slower than real time. Rendering to frames is unaffected.
 - **Lighting.** Lumina is lit for the modern renderer's HDR (`ClassicTextureLight = false`). Check every new shot in both looks: classic is the default, Ctrl+M or `--modern` switches.
 

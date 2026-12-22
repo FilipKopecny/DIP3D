@@ -63,6 +63,13 @@ public sealed class Animation
     [Browsable(false)]
     public string? MeshFile { get; set; }
 
+    /// <summary>
+    /// Whether the file is saved as a ZIP archive holding the text (new in 2.4; see <see cref="IO.AniFile"/>). Set when
+    /// a compressed file is read, so it is saved back the same way. Not stored in the file itself.
+    /// </summary>
+    [Category("Animation"), DisplayName("Compressed file"), Description("Save the .ani file as a ZIP archive of its text: much smaller, but the original program (1998) cannot read it.")]
+    public bool Compressed { get; set; }
+
     [Category("Animation"), DisplayName("Start time [s]")]
     public float StartTime => Scenes.Count > 0 ? Scenes[0].AniTime : 0;
 

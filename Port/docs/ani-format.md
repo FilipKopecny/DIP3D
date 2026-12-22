@@ -1,6 +1,6 @@
 # The `.ani` file format
 
-Overbryce stores a whole animation in a single `.ani` text file. The format comes from the 1998 program (`CAnimacia::SaveYou` / `LoadYou` and the `SaveYou` / `ReadYou` methods of each element class). The 1998 thesis did not document it, so this page is the reference.
+Overbryce stores a whole animation in a single `.ani` text file (since 2.4 optionally zipped, see [Compressed files](#compressed-files-24)). The format comes from the 1998 program (`CAnimacia::SaveYou` / `LoadYou` and the `SaveYou` / `ReadYou` methods of each element class). The 1998 thesis did not document it, so this page is the reference.
 
 The port reads every file written by the original program and writes files that the original program can read.
 
@@ -117,6 +117,16 @@ KoniecAnimacie
   - draw style `100012` or `100011`
 - **Saving** copies texture files picked from other folders next to the `.ani` file, because the format stores only the file name.
 - **Fixes:** the port's bug fixes ([changes-from-1998.md](changes-from-1998.md)) did not change the format. A few behaviour changes alter how some existing files play back, as described there.
+
+## Compressed files (2.4)
+
+A `.ani` file may also be a **ZIP archive** that holds the text as its one entry. Big generated animations use it: Lumina's 37 MB of text is 6 MB zipped.
+
+- **Reading:** a file that starts with the ZIP signature `PK\x03\x04` is read as an archive, and any other file as text, so every older file reads as before. Of an archive, the port reads the entry named like the file, else its only `.ani` entry, else its only entry. A `.ani` file zipped by hand and renamed back to `.ani` therefore opens too. An archive with several animations in it, or a damaged one, is refused with a message.
+- **Writing:** the animation's *Compressed file* setting (in the property panel when the animation is selected) chooses the form. It is set when a compressed file is opened, so a file is saved back as it came. New files and imports are plain text.
+- **The entry** has the file's name, Windows-1250 text exactly as an uncompressed save would write it, Deflate at the smallest size, and the fixed date 1980-01-01. The same animation therefore always gives the same bytes, and a regenerated sample changes in git only when its content does.
+- **The setting is not stored** in the text: it is the form of the file. Any ZIP tool can unpack the text.
+- **Compatibility:** the 1998 program, Overbryce 2.0–2.3 and the first 2.4 builds cannot read a compressed file. Unpack it to give it to them.
 
 ## The Overbryce 2.1 extension block
 

@@ -79,6 +79,8 @@ The 3D view, the file format and the command line are unchanged.
 
 A scene exported to Blender by Overbryce comes back as the elements it was made from, with the edits made in Blender. The 1998 samples and Lumina render the same after the round trip. See [Import from Blender](docs/blender-import.md).
 
+**Compressed files.** A `.ani` file may also be a ZIP archive of its text. Such a file opens like any other and is saved back zipped; the animation's *Compressed file* setting switches it. Lumina is stored this way: 6 MB instead of 37 MB. Plain text files read and save as before. See [Compressed files](docs/ani-format.md#compressed-files-24).
+
 ## Features
 
 - **Elements:**

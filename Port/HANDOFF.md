@@ -49,7 +49,7 @@ For a new session picking up work on the animator. [README.md](README.md) descri
 | `tests/Overbryce.Raytrace.Tests` | xUnit tests: intersections, the BVH, the classic lighting, shadows, glass, textures, polygon meshes |
 | `tools/Lumina` | The generator of the Lumina film, see its HANDOFF.md |
 | `tools/BlenderTest` | `make_test_scene.py` builds a test `.blend`; `image_diff.py` compares two renders |
-| `samples/Lumina` | The generated film and its textures. `.ani` files are byte-exact in git (`.gitattributes`). |
+| `samples/Lumina` | The generated film and its textures. `.ani` files are byte-exact in git (`.gitattributes`). `Lumina.ani` is a ZIP archive of the text (see `docs/ani-format.md`, "Compressed files"). |
 | `docs/` | `animation-model`, `ani-format`, `modern-rendering`, `raytracing`, `blender-export`, `blender-import`, `changes-from-1998`, `port-overview`, `thesis-evaluation`; `docs/images/` holds the stills in the READMEs |
 | `out/` | Git-ignored: renders, videos, the distributable and its zips |
 

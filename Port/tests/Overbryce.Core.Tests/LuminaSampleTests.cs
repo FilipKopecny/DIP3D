@@ -19,6 +19,14 @@ public class LuminaSampleTests
     private static readonly Lazy<Animation> Lumina = new(() => AniFile.Load(LuminaFile()));
 
     [Fact]
+    public void Sample_is_stored_compressed()
+    {
+        // its text is tens of MB, too big for git to take comfortably
+        Assert.True(AniFile.IsCompressed(LuminaFile()));
+        Assert.True(Lumina.Value.Compressed);
+    }
+
+    [Fact]
     public void Every_key_state_has_an_active_camera_and_existing_textures()
     {
         var a = Lumina.Value;

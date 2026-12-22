@@ -65,12 +65,16 @@ foreach (float t in Depths.KeyTimes().Where(OffGrid))
 int culled = Culling.Apply(animation.Scenes, shots, Planet.Cullable.Concat(Depths.Cullable).ToDictionary());
 Console.WriteLine($"Key states built, {culled} unseen scenery groups left out ({clock.ElapsedMilliseconds} ms)");
 
+// saved as a ZIP archive of the text: the text alone is tens of MB, too big for git to take comfortably
 var path = Path.Combine(output, "Lumina.ani");
+animation.Compressed = true;
 AniFile.Save(animation, path);
 
 int introElements = Count(animation.Scenes[0].Children), storyElements = animation.Scenes.Skip(1).Max(s => Count(s.Children));
+long textBytes = AniFile.LegacyEncoding.GetByteCount(AniFile.Serialize(animation));
 Console.WriteLine($"{path}: {animation.Scenes.Count} key states ({introElements} elements in the intro, up to {storyElements} in the story), "
-                  + $"{new FileInfo(path).Length / 1024} KB, {Intro.Duration + Story.Duration + Depths.Duration:0.#} s at {animation.Fps} fps");
+                  + $"{new FileInfo(path).Length / 1024} KB compressed ({textBytes / 1024} KB of text), "
+                  + $"{Intro.Duration + Story.Duration + Depths.Duration:0.#} s at {animation.Fps} fps");
 
 // how close the lander really comes to the camera in the interpolated animation
 float closest = float.MaxValue, when = 0;
