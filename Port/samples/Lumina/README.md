@@ -76,7 +76,7 @@ dotnet run --project src\Overbryce.App -- samples\Lumina\Lumina.ani --frames out
 | 168.5–173.5 | `KamSmer` | Wide: a dark hole in swirling smoke opens below the dancer's hand, the creator's ray points at it, and the creature stays behind and waves |
 | 173.5–176.5 | `KamVtah` | Close behind him: the opening draws him in, and all goes dark |
 | 176.6–180.6 | `KamTunel2` | The inner ride: a dark, winding tunnel lined with his memories drags him on, limp and turning |
-| 180.6–184.6 | `KamPrilba` | First person: down the tunnel of memories, round its bends |
+| 180.6–184.6 | `KamVpred` | First person from his head, looking down the tunnel of memories round its bends (the helmet would look straight on, into the wall) |
 | 184.6–190.6 | `KamTunel2` | The memories dissolve into pink mucosa with folds and veins, and the dark ahead glows a deep red: a birth canal; then the walls fall away into the dark |
 | 190.6–194.6 | `KamPrazdno` | The void: the camera falls back, and he dwindles alone in the dark |
 

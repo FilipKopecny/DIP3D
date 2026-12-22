@@ -174,7 +174,14 @@ internal sealed class Inner
             var cam = Add("KamTunel2", Tube.Point(sc, t, Phi + 160, 0.35f * Tube.Radius(sc, t)), hero + Tube.At(s, t).T * 1.2f, Tube.At(sc, t).N, 62, 0, CutFirst);
             if (t >= CutBack && t < CutVoid) active = cam;
         }
-        // 4 .. 8 first person
+        // 4 .. 8 first person, looking down the tunnel at a point ahead on its centre line (his helmet would look
+        // straight on, into the wall at the tight bends)
+        if (t >= CutFirst - 0.5f && t <= CutBack + 0.5f)
+        {
+            var eye = Tube.Point(s + 0.6f, t, Phi, 0.3f);
+            var ahead = Tube.At(s + 4.5f, t);
+            Add("KamVpred", eye, ahead.P, Tube.At(s + 0.6f, t).N, 70, CutFirst, CutBack);
+        }
         // 14 .. 18 the void: the camera falls back from him, and he dwindles in the dark
         if (t >= CutVoid - 0.5f)
         {
