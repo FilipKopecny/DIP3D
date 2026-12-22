@@ -18,6 +18,7 @@ The port keeps the original data model, file format and interpolation method. Th
 | 10 | Disk radii used a **different end-point formula** from all other elements | Common formula | Disks in unevenly spaced key states |
 | 11 | Orbit used the constant 0.01744 for π/180 | Exact value | Negligible |
 | 12 | Lights inside groups were not positioned in the group's frame | Hierarchical frame | Lights in groups |
+| 13 (2.4) | "Final" on a **key state itself** was ignored for the state's own values: its fog and its own transform were splined straight through it, towards whatever came next | They come to rest there, like the elements (fix 1). Without this, a cut to a different world one frame later made the fog overshoot | `NewAni.ani`, `Scena.ani`: the fog colour eases in and out of each key state. `Meshe.ani`: so does the scene's own small move and tilt |
 
 ## Fixes that do not change existing files
 

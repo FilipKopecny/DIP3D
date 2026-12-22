@@ -9,18 +9,26 @@ namespace Lumina;
 /// <summary>
 /// Under Lumina's sea. The ocean is far deeper than the little moon could hold, so it is a world of its own
 /// (flat, the surface at y = 0, the way leading along +X): a kelp shelf, a slope down into a canyon, the
-/// dark, the helmet lamp, and at the canyon's end a portal in the rock. The story continues there another time.
+/// dark, the helmet lamp, and at the canyon's end a portal in the rock. The portal blazes up, the creature goes
+/// in first, he follows, and the light takes him (the story goes on in <see cref="Warp"/>).
 /// </summary>
 internal sealed class Depths
 {
-    public const float Duration = 34f;
+    public const float Duration = 40f;
 
-    /// <summary>0.5 s apart, with a flicker of the lamp as it comes on.</summary>
+    // the way in (local time): the creature goes first, then he swims to it, then it takes him
+    private const float CutEntry = 34f, CutSwim = 36.6f, CutTaken = 38.4f;
+
+    /// <summary>When the creature passes through the swirl, and when he does.</summary>
+    private const float CreatureIn = 35.9f, HeroIn = 39.3f;
+
+    /// <summary>0.5 s apart, with a flicker of the lamp as it comes on; a quarter of a second apart on the way in.</summary>
     public static IEnumerable<float> KeyTimes()
     {
         for (int i = 0; i <= 68; i++)
         {
             float k = i * 0.5f;
+            if (k > CutEntry) break;
             yield return k;
             if (k == 18.5f)
             {
@@ -29,6 +37,8 @@ internal sealed class Depths
                 yield return 18.8f;
             }
         }
+        for (int i = 1; i <= 24; i++)
+            yield return CutEntry + i * 0.25f;
     }
 
     /// <summary>Bounding spheres of the scenery that may be left out of key states in which no camera sees it.</summary>
@@ -98,9 +108,51 @@ internal sealed class Depths
         Jellyfish();
         Portal();
         Bubbles();
+        Sparks();
+        Bursts();
         Cameras();
         Beam();   // after the cameras: it needs to know where the active one is
+        // the light takes him: white
+        Riders.Veil(scene, scene.ActiveCamera!, t > 38.9f ? Smooth(39.2f, 39.96f, t) : -1, C(1f, 0.98f, 0.96f));
     }
+
+    /// <summary>How far the portal has blazed up on the way in (0 before it, 1 in full).</summary>
+    private float Blaze => Smooth(CutEntry, CutEntry + 1.5f, t);
+
+    private void Sparks()
+    {
+        // motes of light drawn in a spiral into the swirl
+        if (t < CutEntry - 0.3f) return;
+        for (int j = 0; j < 24; j++)
+        {
+            float start = CutEntry + 4.2f * Rnd(j, 671), k = Smooth(start, start + 2.4f, t);
+            float r = (2.4f + 2.4f * Rnd(j, 672)) * (1 - k) + 0.05f, a = (360 * Rnd(j, 673) + 420 * k) * Deg;
+            var spark = Glow(new SphereElement($"PortalIskra{j}") { Radius = 0.03f + 0.025f * Rnd(j, 674), QualityX = 8, QualityY = 6 },
+                j % 2 == 0 ? C(0.7f, 0.95f, 1f) : C(1f, 0.75f, 1f), Smooth(start - 0.3f, start + 0.2f, t), glow: 2.5f);
+            Place(spark, PortalCenter + new Vector3(-0.15f - 1.8f * (1 - k), r * MathF.Sin(a), r * MathF.Cos(a)));
+            scene.Add(spark);
+        }
+    }
+
+    private void Bursts()
+    {
+        // a ring of light runs out from the swirl as each of them passes through it
+        float[] when = [CreatureIn, HeroIn];
+        for (int k = 0; k < when.Length; k++)
+        {
+            float u = (t - when[k]) / 0.6f;
+            if (u < -0.35f || u > 1.3f) continue;
+            float g = Clamp01(u);
+            var wave = Glow(new DiskElement($"PortalVlna{k}") { InnerRadius = 1.6f + 2.4f * g, OuterRadius = 1.8f + 3f * g, SweepAngle = 360, QualityX = 40, QualityY = 2 },
+                C(0.9f, 0.95f, 1f), u < 0 ? 0 : 0.8f * Sq(1 - g), "Portal.bmp", glow: 3);
+            Place(wave, PortalCenter + new Vector3(-0.2f, 0, 0));
+            PointZ(wave, -Vector3.UnitX);
+            scene.Add(wave);
+        }
+    }
+
+    /// <summary>The flare of light as one of them passes through the swirl.</summary>
+    private float Flare => MathF.Max(Window(t, CreatureIn - 0.2f, CreatureIn, CreatureIn + 0.2f, CreatureIn + 0.9f), Window(t, HeroIn - 0.2f, HeroIn, HeroIn + 0.2f, HeroIn + 0.9f));
 
     private void Register(string name, Vector3 center, float radius) => Cullable[name] = (center, radius);
 
@@ -331,10 +383,19 @@ internal sealed class Depths
         p.SwingR -= 75 * reach; p.AbdR += 25 * reach;
         p.HeadPitch -= 10 * arrived;
 
+        // then, after the creature, he swims to it head first, and it draws him in
+        float go = Smooth(CutSwim - 0.2f, CutSwim + 0.8f, t);
+        Riders.Superman(p, go);
+        p.HeadPitch -= 18 * go;
+        float pull = MathF.Pow(Clamp01((t - (CutSwim - 0.2f)) / (HeroIn - CutSwim + 0.2f)), 2.2f);
+        var through = PortalCenter + new Vector3(0, 0.1f, 0);
+        pos = t <= HeroIn ? Kit.Lerp(pos, through, pull) : through + new Vector3(1.6f * (t - HeroIn), 0, 0);
+        yaw = BlendAngle(yaw, 90, go);
+
         var rig = new GroupElement("AstroRigV");
         Place(rig, pos);
         var turn = new GroupElement("AstroSmer") { Beta = yaw };
-        var tilt = new GroupElement("AstroSklon") { Alpha = Kit.Lerp(82 + 0.6f * descent, 18, arrived) + 4 * Wave(t, 2f, 0.25f) * swim };
+        var tilt = new GroupElement("AstroSklon") { Alpha = Kit.Lerp(Kit.Lerp(82 + 0.6f * descent, 18, arrived) + 4 * Wave(t, 2f, 0.25f) * swim, 84, go) };
         astro = new GroupElement("Astronaut") { Y = -0.8f };
         head = Story.AstronautBody(astro, p, t);
         tilt.Add(astro);
@@ -353,12 +414,18 @@ internal sealed class Depths
         float arrived = Smooth(Arrive - 1.5f, Arrive, t);
         float dark = 1 - Daylight;
 
+        // it goes in first: to the front of the swirl, then through it, spinning; it stays hidden behind it
+        float front = Smooth(CutEntry + 0.2f, CreatureIn - 0.6f, t), into = Smooth(CreatureIn - 0.6f, CreatureIn + 0.5f, t);
+        var before = PortalCenter + new Vector3(-0.75f, 0.05f, 0.55f);
+        pos = Kit.Lerp(Kit.Lerp(pos, before, front), PortalCenter + new Vector3(1.3f, 0, 0), into);
+        yaw = BlendAngle(yaw, 90, front) + 540 * into;
+
         var rig = new GroupElement("TvorRigV");
         Place(rig, pos);
-        creature = new GroupElement("Tvor") { Y = -0.32f, Beta = Unwrap("tvorV", yaw), Alpha = 22 * (1 - arrived) + 4 * Wave(t, 1f, 0.25f) };
+        creature = new GroupElement("Tvor") { Y = -0.32f, Beta = Unwrap("tvorV", yaw), Alpha = Kit.Lerp(22 * (1 - arrived) + 4 * Wave(t, 1f, 0.25f), 60, front) };
         float nod = Window(t, 29.5f, 30f, 33f, 33.6f) * Wave(t, 1f, 0.25f);
-        Story.CreatureBody(creature, 1 + 0.08f * Wave(t, 1f, 0.25f) * (1 - arrived), 0.6f, Wave(t, 2f, 0.25f), Kit.Lerp(-38, 0, arrived) + 22 * nod, glow: 0.15f + 0.85f * dark);
-        creature.Add(Light("SvetloTvor", new Vector3(0, 0.35f, 0), Mul(C(0.65f, 0.45f, 1f), 0.15f + 0.8f * dark), linear: 0.6f, quadratic: 0.25f));
+        Story.CreatureBody(creature, 1 + 0.08f * Wave(t, 1f, 0.25f) * (1 - arrived), 0.6f + 0.4f * front, Wave(t, 2f, 0.25f), Kit.Lerp(-38, 0, arrived) + 22 * nod, glow: 0.15f + 0.85f * dark);
+        creature.Add(Light("SvetloTvor", new Vector3(0, 0.35f, 0), Mul(C(0.65f, 0.45f, 1f), (0.15f + 0.8f * dark) * (1 - into)), linear: 0.6f, quadratic: 0.25f));
         rig.Add(creature);
         scene.Add(rig);
     }
@@ -486,7 +553,8 @@ internal sealed class Depths
 
     private void Portal()
     {
-        float wake = Smooth(22, 28, t), pulse = 0.85f + 0.15f * Wave(t, 2f, 0.25f);
+        // it wakes as they come, and blazes up as they go in
+        float wake = Smooth(22, 28, t) * (1 + 0.6f * Blaze + 1.2f * Flare), pulse = 0.85f + 0.15f * Wave(t, 2f, 0.25f);
         var group = new GroupElement("Portal");
         Place(group, PortalCenter);
         var ring = Mat(new TorusElement("PortalKruh") { TubeRadius = 0.34f, RingRadius = 1.75f, QualityX = 12, QualityY = 40 },
@@ -507,8 +575,8 @@ internal sealed class Depths
             var vortex = Glow(new DiskElement($"PortalVir{k}")
             {
                 InnerRadius = 0, OuterRadius = 1.6f - 0.15f * k, SweepAngle = 360, QualityX = 40, QualityY = 4,
-                RotationPermanent = true, RotationAngleZ = k == 0 ? 360 : -360, RotationPeriod = 7 + 3 * k,
-            }, Mul(C(1f, 1f, 1f), (0.15f + 0.85f * wake) * pulse), k == 0 ? 0.95f : 0.45f, "Portal.bmp");
+                RotationPermanent = true, RotationAngleZ = k == 0 ? 360 : -360, RotationPeriod = (7 + 3 * k) / (1 + 3 * Blaze),
+            }, Mul(C(1f, 1f, 1f), MathF.Min(1, (0.15f + 0.85f * wake) * pulse)), k == 0 ? 0.95f : 0.45f, "Portal.bmp", glow: 1 + 1.5f * Blaze + 2 * Flare);
             Place(vortex, new Vector3(0.05f - 0.06f * k, 0, 0));
             PointZ(vortex, -Vector3.UnitX);
             group.Add(vortex);
@@ -582,7 +650,18 @@ internal sealed class Depths
         // 25 .. 28.5 first person: the portal ahead
         // 28.5 .. 34 the portal: behind and above them, slowly closing in
         if (t >= 28)
-            Add("KamPortal", Kit.Lerp(new Vector3(28.2f, -9f, 2.4f), new Vector3(29.6f, -9.8f, 1.4f), Smooth(28.5f, 34, t)), Kit.Lerp(hero, PortalCenter, 0.62f), 50, 28.5f, 99);
+        {
+            var eye = Kit.Lerp(Kit.Lerp(new Vector3(28.2f, -9f, 2.4f), new Vector3(29.6f, -9.8f, 1.4f), Smooth(28.5f, 34, t)),
+                new Vector3(31f, -10f, 0.9f), Smooth(CutTaken, Duration, t));
+            Add("KamPortal", eye, Kit.Lerp(hero, PortalCenter, Kit.Lerp(0.62f, 0.85f, Smooth(CutTaken, HeroIn, t))), 50, 28.5f, CutEntry);
+            if (t >= CutTaken) active = (CameraElement)scene.FindChild("KamPortal")!;
+        }
+        // 34 .. 36.6 from the side: the portal blazes up and the creature goes in first
+        if (t >= CutEntry - 0.5f && t <= CutSwim + 0.5f)
+            Add("KamVstup", Kit.Lerp(new Vector3(29.8f, -9.5f, 4.6f), new Vector3(30.3f, -9.7f, 4.1f), Smooth(CutEntry, CutSwim, t)),
+                Kit.Lerp(new Vector3(33.2f, -10.4f, 0.6f), new Vector3(33.8f, -10.5f, 0.1f), Smooth(CutEntry, CutSwim, t)), 52, CutEntry, CutSwim);
+        // 36.6 .. 38.4 first person: he swims into the swirl
+        // 38.4 .. 40 behind him: it takes him, white
 
         scene.SetActiveCamera(active);
     }

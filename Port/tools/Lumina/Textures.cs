@@ -23,12 +23,16 @@ internal static class Textures
     [
         "Horec.bmp", "Hriby.bmp", "FialovyMramor.bmp", "TmaveDrevo.bmp", "DrsnyKamen.bmp", "SivyKamen.bmp",
         "Pieskovec.bmp", "Ryby.bmp", "Voda.bmp", "ModroRuzovyMramor.bmp", "ZelenyMramor.bmp",
+        // the warp tunnel's walls, and the astronaut's memories
+        "Paint001.bmp", "Paint002.bmp", "Paint006.bmp", "Paint016.bmp", "MFK.bmp", "oli.bmp",
     ];
 
     public static void Generate(string dir, string originals)
     {
         foreach (var name in Originals)
             File.Copy(Path.Combine(originals, name), Path.Combine(dir, name), overwrite: true);
+        // on the CD with an upper-case extension
+        File.Copy(Path.Combine(originals, "Slnko.BMP"), Path.Combine(dir, "Slnko.bmp"), overwrite: true);
 
         Paint(dir, "Hmlovina.bmp", Nebula);
         Paint(dir, "Obor.bmp", GasGiant);
@@ -62,6 +66,171 @@ internal static class Textures
         Paint(dir, "Ovladac.bmp", ChestPanel);
         Foil(Path.Combine(originals, "Papier.bmp"), Path.Combine(dir, "Folia.bmp"));
         Emblem(Path.Combine(dir, "Znak.bmp"));
+        // through the portal: the tunnels, the cosmos, the figures and the memories
+        Paint(dir, "Snivy.bmp", Dreamy);
+        Paint(dir, "Tma.bmp", Darkness);
+        Paint(dir, "Vesmir.bmp", DeepSpace);
+        Paint(dir, "Mrak.bmp", NebulaCloud);
+        Paint(dir, "Galaxia.bmp", Galaxy);
+        Paint(dir, "Akrecia.bmp", AccretionDisk);
+        Paint(dir, "OhnivyKruh.bmp", FlameRing);
+        Paint(dir, "Tien.bmp", Shadow);
+        Paint(dir, "Brada.bmp", Beard);
+        Memory(Path.Combine(originals, "MFK.bmp"), Path.Combine(dir, "SnMFK.bmp"), 701, new Vector3(0.85f, 0.75f, 1f));
+        Memory(Path.Combine(originals, "oli.bmp"), Path.Combine(dir, "SnOli.bmp"), 711, new Vector3(1f, 0.8f, 0.9f), 0.42f, 0.56f, 0.88f);
+        Memory(Path.Combine(originals, "Slnko.BMP"), Path.Combine(dir, "SnSlnko.bmp"), 721, new Vector3(1f, 0.75f, 0.55f));
+    }
+
+    // ------------------------------------------------------------------ beyond the portal
+
+    private static Vector3 Dreamy(float u, float v)
+    {
+        // marbled pastel light: domain-warped noise through a soft palette of pink, lilac, aqua and peach
+        float wu = u + 0.35f * Fbm(u, v, 3, 4, 801), wv = v + 0.35f * Fbm(u, v, 3, 4, 811);
+        float n = Fbm(Frac(wu), Frac(wv), 4, 5, 821);
+        float k = 0.5f + 0.5f * MathF.Sin(9 * n + 6.2832f * u);
+        var a = Vector3.Lerp(new Vector3(0.98f, 0.72f, 0.86f), new Vector3(0.66f, 0.62f, 0.98f), k);
+        var b = Vector3.Lerp(new Vector3(0.55f, 0.94f, 0.92f), new Vector3(0.99f, 0.85f, 0.62f), Kit.Smooth(0.35f, 0.75f, Fbm(u, v, 5, 3, 831)));
+        var c = Vector3.Lerp(a, b, Kit.Smooth(0.4f, 0.65f, n));
+        // fine bright veins
+        c += new Vector3(0.12f) * MathF.Pow(MathF.Max(0, 1 - MathF.Abs(MathF.Sin(14 * n)) * 3), 2);
+        return Vector3.Min(c, new Vector3(0.98f));
+    }
+
+    private static Vector3 Darkness(float u, float v)
+    {
+        // the inner tunnel's lining: almost black, faint violet wisps and slow motes
+        float n = Fbm(u, v, 3, 5, 841);
+        var c = new Vector3(0.02f, 0.015f, 0.04f) + new Vector3(0.16f, 0.07f, 0.26f) * MathF.Pow(n, 3.5f) * 2.4f;
+        if (Hash((int)(u * 128), (int)(v * 128), 851) > 0.985f) c += new Vector3(0.35f, 0.3f, 0.45f);
+        return c;
+    }
+
+    private static Vector3 DeepSpace(float u, float v)
+    {
+        // a sky full of dreamy nebulae and stars (sphere mapped: the poles fade to plain dark)
+        float poles = Kit.Smooth(0.03f, 0.22f, v) * (1 - Kit.Smooth(0.78f, 0.97f, v));
+        float n1 = Fbm(u, v, 2, 5, 861), n2 = Fbm(u, v, 4, 5, 871), n3 = Fbm(u, v, 3, 4, 881);
+        var c = new Vector3(0.015f, 0.01f, 0.05f);
+        c += new Vector3(0.55f, 0.18f, 0.62f) * MathF.Pow(n1, 2.2f) * 1.6f * poles;
+        c += new Vector3(0.1f, 0.45f, 0.62f) * MathF.Pow(n2, 2.8f) * 1.7f * poles;
+        c += new Vector3(0.95f, 0.55f, 0.35f) * MathF.Pow(MathF.Max(0, n3 - 0.45f), 2f) * 3f * poles;
+        // (no stars in it: stretched over the sky a texel is a streak; the stars are small glowing spheres)
+        return Vector3.Min(c * 0.8f, new Vector3(0.98f));
+    }
+
+    private static Vector3 NebulaCloud(float u, float v)
+    {
+        // a soft round puff of glowing gas, ragged at the rim (transparent beyond it); the element's colour tints it
+        float dx = u - 0.5f, dy = v - 0.5f, r = MathF.Sqrt(dx * dx + dy * dy) * 2;
+        float edge = 0.62f + 0.36f * Fbm(u, v, 4, 4, 901);
+        if (r > edge) return Clear;
+        float k = 1 - r / edge;
+        float n = Fbm(u, v, 6, 4, 911);
+        return new Vector3(0.25f + 0.7f * k * (0.55f + 0.45f * n)) * new Vector3(1f, 0.97f, 1f);
+    }
+
+    private static Vector3 Galaxy(float u, float v)
+    {
+        // a spiral galaxy seen face on: two arms of blue-white stars and pink knots round a warm core
+        float dx = u - 0.5f, dy = v - 0.5f, r = MathF.Sqrt(dx * dx + dy * dy) * 2, a = MathF.Atan2(dy, dx);
+        if (r > 0.98f) return Clear;
+        float arms = MathF.Pow(0.5f + 0.5f * MathF.Cos(2 * a - 7 * MathF.Log(r + 0.05f)), 3);
+        float fade = 1 - Kit.Smooth(0.45f, 0.98f, r);
+        float dust = 0.6f + 0.4f * Fbm(u, v, 10, 3, 921);
+        var c = new Vector3(0.6f, 0.72f, 1f) * arms * fade * dust * 1.9f;
+        c += new Vector3(1f, 0.82f, 0.6f) * MathF.Pow(1 - Kit.Smooth(0f, 0.3f, r), 2) * 1.1f;
+        if (Hash((int)(u * 128), (int)(v * 128), 931) > 0.93f) c += new Vector3(0.95f, 0.45f, 0.7f) * arms * fade;
+        if (c.X + c.Y + c.Z < 0.25f) return Clear;
+        return Vector3.Min(c, new Vector3(0.98f));
+    }
+
+    private static Vector3 AccretionDisk(float u, float v)
+    {
+        // the quasar's disk: a hot white inner edge cooling to orange, streaked; a hole in the middle
+        float dx = u - 0.5f, dy = v - 0.5f, r = MathF.Sqrt(dx * dx + dy * dy) * 2, a = MathF.Atan2(dy, dx);
+        if (r > 0.98f || r < 0.2f) return Clear;
+        float k = (r - 0.2f) / 0.78f;
+        var c = Vector3.Lerp(new Vector3(0.98f, 0.96f, 0.9f), new Vector3(0.9f, 0.35f, 0.12f), MathF.Pow(k, 0.6f));
+        c *= (1 - k * 0.7f) * (0.75f + 0.25f * MathF.Sin(40 * r + 3 * a));
+        return c;
+    }
+
+    private static Vector3 FlameRing(float u, float v)
+    {
+        // the ring of fire round the cosmic dancer (on a disk: the texture is mapped flat), with tongues of flame
+        // pointing outwards; transparent inside and beyond the flames
+        float dx = u - 0.5f, dy = v - 0.5f, r = MathF.Sqrt(dx * dx + dy * dy) * 2, a = MathF.Atan2(dy, dx);
+        float tongues = 0.5f + 0.5f * MathF.Cos(a * 23);
+        float outer = 0.83f + 0.13f * tongues * (0.6f + 0.4f * Fbm(u, v, 8, 2, 941));
+        if (r < 0.74f || r > outer) return Clear;
+        float k = (r - 0.74f) / (outer - 0.74f);
+        var c = Vector3.Lerp(new Vector3(0.98f, 0.92f, 0.6f), new Vector3(0.95f, 0.3f, 0.08f), k);
+        return c * (0.7f + 0.3f * Fbm(u, v, 12, 2, 951));
+    }
+
+    private static Vector3 Shadow(float u, float v)
+    {
+        // the stuff the cosmic figures are made of: dark smoke with a scatter of stars
+        float n = Fbm(u, v, 4, 5, 961);
+        var c = new Vector3(0.1f, 0.08f, 0.2f) + new Vector3(0.22f, 0.16f, 0.38f) * MathF.Pow(n, 2f);
+        if (Hash((int)(u * 128), (int)(v * 128), 971) > 0.975f) c += new Vector3(0.55f, 0.5f, 0.65f);
+        return Vector3.Min(c, new Vector3(0.98f));
+    }
+
+    private static Vector3 Beard(float u, float v)
+    {
+        // silver strands flowing along v
+        float strands = 0.5f + 0.5f * MathF.Sin(u * 6.2832f * 18 + 3 * Fbm(u, v, 4, 3, 981));
+        float l = 0.62f + 0.3f * strands * (0.7f + 0.3f * Fbm(u, v, 8, 3, 991));
+        return new Vector3(l * 0.92f, l * 0.94f, l);
+    }
+
+    /// <summary>
+    /// A memory: the photograph inside a ragged, cloud-like oval, washed into dreamy light at the rim and transparent
+    /// beyond it, its colours tinted and softly glowing.
+    /// </summary>
+    private static void Memory(string source, string target, int seed, Vector3 tint, float cx = 0.5f, float cy = 0.5f, float zoom = 1)
+    {
+        using var src = new Bitmap(source);
+        // twice the usual size: the memories fill the screen
+        const int M = 2 * N;
+        using var dst = new Bitmap(M, M, PixelFormat.Format24bppRgb);
+        for (int y = 0; y < M; y++)
+        for (int x = 0; x < M; x++)
+        {
+            float u = (x + 0.5f) / M, v = (y + 0.5f) / M;
+            float dx = (u - 0.5f) * 2, dy = (v - 0.5f) * 2, r = MathF.Sqrt(dx * dx + dy * dy);
+            float edge = 0.78f + 0.2f * Fbm(u, v, 5, 4, seed);
+            if (r > edge)
+            {
+                dst.SetPixel(x, y, Color.White);
+                continue;
+            }
+            // a gentle swirl of the picture, stronger towards the rim
+            float a = 0.5f * Sq(r / edge) * (Fbm(u, v, 3, 3, seed + 3) - 0.5f) * 2;
+            float su = cx + zoom * (dx * MathF.Cos(a) - dy * MathF.Sin(a)) / 2, sv = cy + zoom * (dx * MathF.Sin(a) + dy * MathF.Cos(a)) / 2;
+            var c = Sample(src, su, sv);
+            // a little more colour and contrast: the old photographs are hazy, and the wash would grey them out
+            float grey = (c.X + c.Y + c.Z) / 3;
+            c = Vector3.Clamp(new Vector3(0.5f) + (Vector3.Lerp(new Vector3(grey), c, 1.35f) - new Vector3(0.5f)) * 1.2f, Vector3.Zero, Vector3.One);
+            // dreamy: lifted shadows, a tint, and towards the rim a wash of soft light
+            c = Vector3.Lerp(c, Vector3.One, 0.06f) * Vector3.Lerp(Vector3.One, tint, 0.6f);
+            float rim = Kit.Smooth(edge * 0.7f, edge, r);
+            c = Vector3.Lerp(c, tint * 0.9f, rim * 0.7f);
+            dst.SetPixel(x, y, Color.FromArgb(Byte(c.X, 254), Byte(c.Y, 254), Byte(c.Z, 254)));
+        }
+        dst.Save(target, ImageFormat.Bmp);
+    }
+
+    /// <summary>The bitmap at (<paramref name="u"/>, <paramref name="v"/>), bilinear.</summary>
+    private static Vector3 Sample(Bitmap b, float u, float v)
+    {
+        float x = Math.Clamp(u * b.Width - 0.5f, 0, b.Width - 1.001f), y = Math.Clamp(v * b.Height - 0.5f, 0, b.Height - 1.001f);
+        int x0 = (int)x, y0 = (int)y;
+        float fx = x - x0, fy = y - y0;
+        Vector3 At(int i, int j) { var p = b.GetPixel(i, j); return new Vector3(p.R, p.G, p.B) / 255f; }
+        return Vector3.Lerp(Vector3.Lerp(At(x0, y0), At(x0 + 1, y0), fx), Vector3.Lerp(At(x0, y0 + 1), At(x0 + 1, y0 + 1), fx), fy);
     }
 
     // ------------------------------------------------------------------ painters (u, v in [0,1), v = 0 is the top row)

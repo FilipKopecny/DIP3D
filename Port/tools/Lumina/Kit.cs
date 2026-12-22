@@ -169,6 +169,44 @@ internal static class Kit
         cam.Gamma = 0;
     }
 
+    /// <summary>
+    /// Aims a camera at <paramref name="target"/> and rolls it so that <paramref name="up"/> (a direction in the
+    /// parent frame) points as nearly up in the picture as it can.
+    /// </summary>
+    public static void AimRoll(CameraElement cam, Vector3 target, Vector3 up)
+    {
+        Aim(cam, target);
+        var w = Transforms.World(cam);
+        var right0 = Vector3.TransformNormal(Vector3.UnitX, w);
+        var up0 = Vector3.TransformNormal(Vector3.UnitY, w);
+        cam.Gamma = Unwrap(cam.Name + ".gamma", MathF.Atan2(-Vector3.Dot(up, right0), Vector3.Dot(up, up0)) / Deg);
+    }
+
+    /// <summary>
+    /// Turns an element or a group so that its local axes point along <paramref name="x"/>, <paramref name="y"/>
+    /// and <paramref name="z"/> (an orthonormal, right-handed frame). Overbryce applies alpha about X, then beta
+    /// about Y, then gamma about Z in the local frame: R = Rx(alpha) Ry(beta) Rz(gamma). The angles are unwrapped per
+    /// <paramref name="key"/>, so they stay continuous from one key state to the next.
+    /// </summary>
+    public static void Orient(Element e, Vector3 x, Vector3 y, Vector3 z, string key)
+    {
+        // R's columns are the local axes; R02 = z.X, R12 = z.Y, R22 = z.Z, R01 = y.X, R00 = x.X
+        float beta = MathF.Asin(Math.Clamp(z.X, -1, 1));
+        float alpha = MathF.Atan2(-z.Y, z.Z);
+        float gamma = MathF.Atan2(-y.X, x.X);
+        e.Alpha = Unwrap(key + ".a", alpha / Deg);
+        e.Beta = beta / Deg;
+        e.Gamma = Unwrap(key + ".c", gamma / Deg);
+    }
+
+    /// <summary>An orthonormal frame with <paramref name="forward"/> as its Z axis and Y as near <paramref name="up"/> as it can be.</summary>
+    public static (Vector3 X, Vector3 Y, Vector3 Z) Frame(Vector3 forward, Vector3 up)
+    {
+        var z = Vector3.Normalize(forward);
+        var x = Vector3.Normalize(Vector3.Cross(up, z));
+        return (x, Vector3.Cross(z, x), z);
+    }
+
     /// <summary>Bezier mesh from a nu x nv grid of control points; u runs along i, v along j.</summary>
     public static MeshElement Mesh(string name, int nu, int nv, Func<int, int, Vector3> p, int grid = 8)
     {

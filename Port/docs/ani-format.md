@@ -120,7 +120,7 @@ KoniecAnimacie
 
 ## Compressed files (2.4)
 
-A `.ani` file may also be a **ZIP archive** that holds the text as its one entry. Big generated animations use it: Lumina's 37 MB of text is 6 MB zipped.
+A `.ani` file may also be a **ZIP archive** that holds the text as its one entry. Big generated animations use it: Lumina's 48 MB of text is 8 MB zipped.
 
 - **Reading:** a file that starts with the ZIP signature `PK\x03\x04` is read as an archive, and any other file as text, so every older file reads as before. Of an archive, the port reads the entry named like the file, else its only `.ani` entry, else its only entry. A `.ani` file zipped by hand and renamed back to `.ani` therefore opens too. An archive with several animations in it, or a damaged one, is refused with a message.
 - **Writing:** the animation's *Compressed file* setting (in the property panel when the animation is selected) chooses the form. It is set when a compressed file is opened, so a file is saved back as it came. New files and imports are plain text.
@@ -200,7 +200,7 @@ Overbryce 2.4 adds a polygon mesh element: indexed triangles with a normal and t
 - **In the extension block** its `Element` record has `mesh=<id>`, which turns the empty group back into a polygon mesh. The id is 16 hex digits of a SHA-256 of the mesh's data, so equal meshes have equal ids.
 - **The vertices** are in a binary file next to the animation, `name.meshes` (named by the `Meshes` record; spaces become `_`). It starts with `OBMESH` and a version byte, followed by Deflate-compressed data: a list of arrays (float32 or int32, little-endian) and a list of meshes, each an id and the numbers of its position, normal, texture-coordinate, index and smoothing-group arrays. Arrays with the same content are stored once, so key states that share a mesh, or morph targets that share their triangles, cost little.
 
-Text would be slow for big meshes: Lumina's 37 MB of text already takes a while to read. Like textures, the mesh file must be copied with the animation. Without it the elements stay in the file, with their ids, but are not drawn. Versions 2.1–2.3 keep the `mesh` key and the `Meshes` record and write them back, so a file they edit still finds its meshes in 2.4 (unless they rename the empty group).
+Text would be slow for big meshes: Lumina's 48 MB of text already takes a while to read. Like textures, the mesh file must be copied with the animation. Without it the elements stay in the file, with their ids, but are not drawn. Versions 2.1–2.3 keep the `mesh` key and the `Meshes` record and write them back, so a file they edit still finds its meshes in 2.4 (unless they rename the empty group).
 
 ### Compatibility
 

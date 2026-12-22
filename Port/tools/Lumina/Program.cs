@@ -11,6 +11,33 @@ var output = Path.Combine(root, "samples", "Lumina");
 var originals = Path.GetFullPath(Path.Combine(root, "..", "DIP", "SCENES"));
 Directory.CreateDirectory(output);
 
+CheckOrient();
+
+// --preview <chapter> <folder>: only one of the chapters beyond the portal, with its textures, into another folder
+// (quick to load while working on it): depths (its end), warp, cosmos or inner
+if (args.Length == 3 && args[0] == "--preview")
+{
+    Directory.CreateDirectory(args[2]);
+    Textures.Generate(args[2], originals);
+    Kit.ResetUnwrap();
+    var preview = new Animation("Lumina " + args[1]) { Fps = 25 };
+    preview.Modern.ClassicTextureLight = false;
+    preview.Scenes.Clear();
+    IEnumerable<Scene> states = args[1] switch
+    {
+        "depths" => Depths.KeyTimes().Where(t => t >= 32).Select(t => Depths.Build(t, 0)),
+        "warp" => Warp.KeyTimes().Select(t => Warp.Build(t, 0)),
+        "cosmos" => Cosmos.KeyTimes().Select(t => Cosmos.Build(t, 0)),
+        "inner" => Inner.KeyTimes().Select(t => Inner.Build(t, 0)),
+        _ => throw new ArgumentException("Chapters to preview: depths, warp, cosmos, inner."),
+    };
+    preview.Scenes.AddRange(states);
+    var previewPath = Path.Combine(args[2], $"Lumina-{args[1]}.ani");
+    AniFile.Save(preview, previewPath);
+    Console.WriteLine($"{previewPath}: {preview.Scenes.Count} key states, {new FileInfo(previewPath).Length / 1024} KB");
+    return 0;
+}
+
 var clock = Stopwatch.StartNew();
 Textures.Generate(output, originals);
 Console.WriteLine($"Textures written to {output} ({clock.ElapsedMilliseconds} ms)");
@@ -62,7 +89,33 @@ foreach (float t in Story.KeyTimes().Where(OffGrid))
 foreach (float t in Depths.KeyTimes().Where(OffGrid))
     shots.Add(Depths.Sample(t, depthsStart));
 
-int culled = Culling.Apply(animation.Scenes, shots, Planet.Cullable.Concat(Depths.Cullable).ToDictionary());
+var cullable = Planet.Cullable.Concat(Depths.Cullable).ToDictionary();
+
+// beyond the portal: the warp tunnel, outer space, the inner ride. Each is a world of its own after a white or a
+// black cut, with the same rest at both sides of it. They have no scenery to cull (checked: no name is shared).
+// A world starts one film frame after the last key state of the one before (both are white or black there).
+const float frame = 0.04f;
+float start = depthsStart + Depths.Duration + frame;
+foreach (var (keyTimes, build, duration) in new (IEnumerable<float>, Func<float, float, Scene>, float)[]
+         {
+             (Warp.KeyTimes(), Warp.Build, Warp.Duration),
+             (Cosmos.KeyTimes(), Cosmos.Build, Cosmos.Duration),
+             (Inner.KeyTimes(), Inner.Build, Inner.Duration),
+         })
+{
+    Rest(animation.Scenes[^1]);
+    int first = animation.Scenes.Count;
+    foreach (float t in keyTimes)
+        animation.Scenes.Add(build(t, start));
+    Rest(animation.Scenes[first]);
+    foreach (var scene in animation.Scenes.Skip(first))
+        if (scene.Children.FirstOrDefault(e => cullable.ContainsKey(e.Name)) is { } clash)
+            throw new InvalidOperationException($"{scene.Name}: {clash.Name} has the name of culled scenery.");
+    start += duration + frame;
+}
+start -= frame;
+
+int culled = Culling.Apply(animation.Scenes, shots, cullable);
 Console.WriteLine($"Key states built, {culled} unseen scenery groups left out ({clock.ElapsedMilliseconds} ms)");
 
 // saved as a ZIP archive of the text: the text alone is tens of MB, too big for git to take comfortably
@@ -74,7 +127,7 @@ int introElements = Count(animation.Scenes[0].Children), storyElements = animati
 long textBytes = AniFile.LegacyEncoding.GetByteCount(AniFile.Serialize(animation));
 Console.WriteLine($"{path}: {animation.Scenes.Count} key states ({introElements} elements in the intro, up to {storyElements} in the story), "
                   + $"{new FileInfo(path).Length / 1024} KB compressed ({textBytes / 1024} KB of text), "
-                  + $"{Intro.Duration + Story.Duration + Depths.Duration:0.#} s at {animation.Fps} fps");
+                  + $"{start:0.#} s at {animation.Fps} fps");
 
 // how close the lander really comes to the camera in the interpolated animation
 float closest = float.MaxValue, when = 0;
@@ -90,6 +143,23 @@ Console.WriteLine($"fly-by: the lander passes {closest:0.00} units from the came
 return 0;
 
 static bool OffGrid(float t) => MathF.Abs(t * 10 - MathF.Round(t * 10)) > 1e-3f;
+
+// Kit.Orient must turn a group's axes exactly onto the frame it is given
+static void CheckOrient()
+{
+    for (int i = 0; i < 50; i++)
+    {
+        var f = Vector3.Normalize(new Vector3(Kit.Rnd(i, 1) - 0.5f, Kit.Rnd(i, 2) - 0.5f, Kit.Rnd(i, 3) - 0.5f));
+        var (x, y, z) = Kit.Frame(f, Vector3.Normalize(new Vector3(Kit.Rnd(i, 4) - 0.5f, 1, Kit.Rnd(i, 5) - 0.5f)));
+        var g = new GroupElement("Test");
+        Kit.Orient(g, x, y, z, "test" + i);
+        var w = Transforms.World(g);
+        float err = (Vector3.TransformNormal(Vector3.UnitX, w) - x).Length() + (Vector3.TransformNormal(Vector3.UnitY, w) - y).Length()
+                    + (Vector3.TransformNormal(Vector3.UnitZ, w) - z).Length();
+        if (err > 1e-3f) throw new InvalidOperationException($"Kit.Orient is wrong by {err} for frame {i}.");
+    }
+    Kit.ResetUnwrap();
+}
 
 static void Rest(Element e)
 {

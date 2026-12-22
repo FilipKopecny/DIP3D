@@ -4,16 +4,25 @@ For the session that writes the next chapter of Lumina. Read this first, then [s
 
 ## Where the film stands
 
-- **Length:** Lumina runs 121 s (0–16 s opening, 16–87 s on the moon, 87–121 s under the sea).
+- **Length:** Lumina runs 190.6 s:
+
+  | Film time (s) | Chapter | Class |
+  |---|---|---|
+  | 0–16 | The opening in the planetary system | `Intro` |
+  | 16–87 | On the moon | `Story` |
+  | 87–127 | Under the sea, into the portal | `Depths` |
+  | 127–145 | The space-time tunnel | `Warp` |
+  | 145–176.6 | Outer space: the figures and the memories | `Cosmos` |
+  | 176.6–190.6 | The inner ride and the void | `Inner` |
+
 - **The last chapter's request is done.** It asked for:
-  - flora over the whole moon, in uneven colonies of trees, fungi and crystals;
-  - an "ocean" over much of the southern hemisphere;
-  - the journey from the crane-out to the shore, with the manta flock following;
-  - the dive into fog, a deep canyon with sea life, and the helmet lamp coming on in the dark;
-  - the end in front of a portal in the canyon wall;
-  - about 1/4 of the shots in first person.
-- **Commits:** that work is in e63b95a, 2c85ff5 and 4b7b60c. 1f260ce later turned `ClassicTextureLight` off for Lumina.
-- **The next chapter starts at 121 s,** in front of the portal (`Depths.cs`, the `Portal()` and `PortalWall()` parts). The astronaut and the creature are swimming side by side there and the lamp is on.
+  - the astronaut and the creature entering the portal, with an effect;
+  - an undulating space-time tunnel with dreamy walls textured with all the `Paint*.bmp` from `DIP/SCENES`, and a wild ride down it;
+  - outer space with dreamy nebulae, galaxies, quasars and enormous shadowy God-like figures: Shiva Nataraja in his cosmic dance, and a classic bearded God;
+  - flashes of memories, dreamy and surreal, made from `MFK`, `oli` and `Slnko`;
+  - a second tunnel, and an inner ride into an unknown void.
+- **First person:** 13 of the 70 new seconds are through the helmet (about 1/5).
+- **The next chapter starts at 190.6 s,** in the void (`Inner.cs`, the `KamPrazdno` shot). The astronaut drifts alone, small and far from the camera, lit by a soft violet light; the black veil closes over the last second. The creature stayed behind in outer space, by the second tunnel's entrance (`Cosmos.cs`, `Pair()`).
 - **The film is generated, not edited by hand.** All of it is C# in `tools/Lumina`, and running the tool rewrites `samples/Lumina/Lumina.ani` and every texture.
 
 ## Ground rules from the user
@@ -38,7 +47,8 @@ The tool prints the number of colonies and plants, the route lengths, the number
    - Every camera is sampled every 0.1 s: where it stands and what it looks at.
    - The jungle (`Planet.GrowFlora`) is then grown so that no plant blocks those sightlines and no low camera flies through a plant (`Planet.Keepout`).
 2. **Key states.**
-   - `Intro`, `Story` and then `Depths` each add key states with `Build(t, offset)`.
+   - `Intro`, `Story` and `Depths` each add key states with `Build(t, offset)`.
+   - Then `Warp`, `Cosmos` and `Inner`, in a loop: each starts one frame (0.04 s) after the last key state before it, with `Rest()` on both key states at the cut. A check stops the tool if one of their top-level names is also the name of culled scenery.
    - `Culling.Apply` drops every scenery group that no camera sees between one key state and the next.
    - `AniFile.Save` writes the file.
 
@@ -55,13 +65,13 @@ The tool prints the number of colonies and plants, the route lengths, the number
   - One texture per element, a BMP.
   - Pure white texels are transparent: the outlines of the ferns, flowers, badge and rings use this.
   - A torus's texture is sphere-mapped and follows the view, so a spinning torus looks still. Use textured disks for anything that spins.
-- **Far plane at 100.** The opening's sky sphere travels with its camera for this reason.
+- **Far plane:** 100 by default. The opening's sky sphere travels with its camera for this reason. Since 2.4 a camera can set its own `Near` and `Far`; outer space uses `Far = 460` on every camera, the helmet's included.
 - **Fog:** `scene.FogMode`, `FogColor`, `FogStart` and `FogEnd`, per key state. Beyond the fog the black clear colour shows through, so `Depths` puts a large glowing sphere in the fog's colour around everything (`HlbkaPozadie`).
 - **Motion:** whole-scene key states, joined by a time-aware Catmull-Rom spline per element. An element is matched across key states by its name.
   - **Names must be unique in each key state.** A test checks this.
   - **To restart an element somewhere else at a camera cut, do one of these:**
     - Rename it. The manta flock does this, with a key state one frame before the cut.
-    - Make a *motion boundary*: in `Program.cs`, `Rest()` both key states at the cut, so no spline reaches across it. The cut into the depths does this, so the astronaut and the creature keep their names.
+    - Make a *motion boundary*: in `Program.cs`, `Rest()` both key states at the cut, so no spline reaches across it. The cut into the depths does this, so the astronaut and the creature keep their names. So do the cuts into the three worlds beyond the portal. Since 2.4 the flag on the key state itself also stops the state's own fog there (before, the fog overshot into black at a cut one frame long).
 - **Key-state density:** 0.04 to 1 s apart, denser where the motion is fast; 0.5 s in `Depths`. Too sparse and the spline overshoots: on a moon, things sink into the ground or a camera passes through a plant.
 
 ### Writing a chapter: copy how `Depths.cs` is laid out
@@ -88,23 +98,36 @@ Inside `Compose()`:
 - `Smooth`, `Ramp`, `Window` and `Wave` set the timing. `Rnd` gives deterministic randomness, so the jungle is the same on every run.
 - `Unwrap` keeps angles from `atan2` continuous. Call `Kit.ResetUnwrap()` before you build again from the start.
 
-**Steps for a new chapter.** If it is a new world, for example beyond the portal:
+**The worlds beyond the portal** have no scenery to cull, so they are simpler than `Depths`: `Duration`, `KeyTimes()` and `Build(t, offset)` only. Their shared parts:
 
-1. Write a class like `Depths`.
-2. In `Program.cs`, after the depths, call `Rest()` on the last key state, append the new key states with `offset = Intro.Duration + Story.Duration + Depths.Duration`, and `Rest()` the first new one.
-3. Add its `Sample` shots, including the off-grid key times, before `Culling.Apply`. Pass its `Cullable` dictionary in as well.
-4. Update `tests/Overbryce.Core.Tests/LuminaSampleTests.cs`: `EndTime`, and a test for the new cut like the one for `HlbkaPozadie`.
+- `Tunnel.cs`: a tunnel along a centre line `Center(s, t)` with a radius `Radius(s, t)`. `At(s, t)` gives its frame, `Point(s, t, phi, rho)` a point in it, and `Build` its walls, layer by layer (`Panels > 0` makes a ring of flat tiles, so a painting is not stretched).
+- `Riders.cs`: `Astronaut(...)` and `Creature(...)` place the two in any frame (`Kit.Orient`), `Float` and `Superman` are poses, and `Veil` is the white or black sphere around the camera at the cuts.
+- `Figures.cs`: the dancer and the creator, built from `Limb` cones between joints computed per key state.
+
+**Steps for a new chapter.** If it is a new world, for example in the void:
+
+1. Write a class like `Inner` (or like `Depths`, if it has scenery to cull).
+2. In `Program.cs`, add it to the list of worlds after `Inner`. If it has scenery to cull, add its `Sample` shots (with the off-grid key times) before `Culling.Apply`, and its `Cullable` dictionary.
+3. Add it to the `--preview` switch in `Program.cs`, so you can render it alone.
+4. Update `tests/Overbryce.Core.Tests/LuminaSampleTests.cs`: `EndTime`, and the list of worlds in the test of the cuts.
+
+**Previewing one chapter:** `--preview <chapter> <folder>` writes only that chapter (`depths` for its end, `warp`, `cosmos` or `inner`), with the textures, into a folder of your choice. It takes seconds, and a still from it renders much faster than from the whole film.
+
+```powershell
+dotnet run --project tools\Lumina -c Release -- --preview cosmos $env:TEMP\lumina-preview
+```
 
 ### First-person shots
 
-`KamPrilba` sits in the astronaut's head group, so it turns with the head. The previous chapter used it for about 1/4 of the shots, the target the user set. Check each first-person shot for parts of the suit, the creature or the beam cone filling the lens. The beam is left out where the camera is inside or right beside it.
+`KamPrilba` sits in the astronaut's head group, so it turns with the head. The chapters on the moon and under the sea used it for about 1/4 of the shots, the target the user set; beyond the portal it is about 1/5. In a tunnel he must look down it: he is moved towards the axis and his head pitched further back (`Warp.cs`, `Middle` and `HeadPitch`), or the lens sees only the wall. Check each first-person shot for parts of the suit, the creature or the beam cone filling the lens. The beam is left out where the camera is inside or right beside it.
 
 ### Things that went wrong before (check for them)
 
 - **Something passing too close to a low camera.** At the shore the mantas crossed past the shallows camera and filled the frame (4b7b60c). Measure the distances in the *interpolated* animation (`animation.Evaluate(t)`), the way `Program.cs` does for the fly-by, not only at the key states.
 - **Things rolled on edge on the small moon.** The ground a few units away is tilted by tens of degrees, so flying things should keep level with the camera's ground, not their own.
-- **File size.** `Lumina.ani` is saved zipped (`animation.Compressed = true` in `Program.cs`): 6 MB, holding 37 MB of text. The tool prints both sizes. GitHub warns above 50 MB and refuses files above 100 MB. Keep culling and key-state density in mind, and report the size. The text, not the zip, is what the editor parses on every open.
+- **File size.** `Lumina.ani` is saved zipped (`animation.Compressed = true` in `Program.cs`): 8 MB, holding 48 MB of text. The tool prints both sizes. GitHub warns above 50 MB and refuses files above 100 MB. Keep culling and key-state density in mind, and report the size. The text, not the zip, is what the editor parses on every open.
 - **Rendering speed.** The jungle shots render at about 10 fps, so the editor plays them slower than real time. Rendering to frames is unaffected.
+- **A picture upside down or mirrored** on a Bezier sheet: check the photographs in a still, against the original. The memory sheets in `Cosmos.cs` (`Canvas`) had to be flipped.
 - **Lighting.** Lumina is lit for the modern renderer's HDR (`ClassicTextureLight = false`). Check every new shot in both looks: classic is the default, Ctrl+M or `--modern` switches.
 
 ## Checking your work: you must look at it

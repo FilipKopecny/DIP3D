@@ -73,6 +73,24 @@ public class LuminaSampleTests
     }
 
     [Fact]
+    public void Beyond_the_portal_come_the_warp_outer_space_and_the_inner_ride_each_after_a_clean_cut()
+    {
+        var a = Lumina.Value;
+        Assert.True(a.EndTime > 185, $"ends at {a.EndTime}");
+        float previous = 0;
+        foreach (string world in new[] { "Tunel", "Vesmir", "Vnutro" })
+        {
+            int cut = a.Scenes.FindIndex(s => s.Name.StartsWith(world, StringComparison.Ordinal));
+            Assert.True(cut > 0, world);
+            Assert.True(a.Scenes[cut].AniTime > previous, world);
+            previous = a.Scenes[cut].AniTime;
+            Assert.All(a.Scenes[cut - 1].Descendants().Concat(a.Scenes[cut].Descendants()), e => Assert.True(e.MotionBoundary, $"{world}: {e.Name}"));
+            // and the world's key states follow each other without another world between them
+            Assert.All(a.Scenes.Skip(cut).TakeWhile(s => s.Name.StartsWith(world, StringComparison.Ordinal)), s => Assert.True(s.AniTime >= previous));
+        }
+    }
+
+    [Fact]
     public void Round_trip_is_stable()
     {
         string once = AniFile.Serialize(Lumina.Value);

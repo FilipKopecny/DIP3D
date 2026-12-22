@@ -95,7 +95,7 @@ dotnet run --project src\Overbryce.App -c Release -- "..\DIP\SCENES\NewAni.ani"
      ```
 
    - This writes `out\dist\Overbryce\`: one self-contained `Overbryce.exe`, `Scenes\` (the 1998 samples and Lumina), `README.txt` and `Lumina.cmd`.
-   - Zip that folder as `out\Overbryce-<major.minor>-<short hash>-win-x64.zip`. The earlier zips are in `out\`. 2.4 was deployed to the folder only, and has no zip yet.
+   - Zip that folder as `out\Overbryce-<major.minor>-<short hash>-win-x64.zip`. The earlier zips are in `out\`.
    - **Smoke test:** check `(Get-Item out\dist\Overbryce\Overbryce.exe).VersionInfo.ProductVersion`. Render a snapshot with the published exe and compare it with the same render from the dev build.
 
 ## How the code fits together
@@ -137,5 +137,5 @@ dotnet run --project src\Overbryce.App -c Release -- "..\DIP\SCENES\NewAni.ani"
 - **Branches:**
   - `claude/blender-import-e053e7` (local and on GitHub) is the Blender import's work branch, already merged into `main`. Delete it only if the user asks.
   - A linked session, "legacy-opengl-animation", worked in the main checkout earlier; it is idle.
-- **Lumina:** the film ends at 121 s in front of a portal, and the story continues there next. See `tools/Lumina/HANDOFF.md`.
-- **2.4:** there is no zip for 2.4 in `out\` yet.
+- **Lumina:** the film ends at 190.6 s, with the astronaut alone in a void, and the story continues there next. See `tools/Lumina/HANDOFF.md`.
+- **2.4:** the latest zip in `out\` is the one named after the newest commit; `Overbryce-2.4-c5e6b8e-win-x64.zip` predates Lumina's chapters beyond the portal.

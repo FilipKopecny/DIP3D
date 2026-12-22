@@ -89,6 +89,21 @@ public class InterpolationTests
     }
 
     [Fact]
+    public void Stop_flag_of_a_key_state_keeps_its_fog_from_overshooting_into_the_next_world()
+    {
+        // a cut: the fog ends at 20 up to t = 1, then a state a frame later with a very different fog. Without the
+        // stop the spline overshoots between 0.5 and 1 (the fog end went below zero: the whole frame in fog).
+        var a = new Animation();
+        foreach (var (t, end, stop) in new[] { (0f, 20f, false), (0.5f, 20f, false), (1f, 20f, true), (1.04f, 200f, true), (2f, 200f, false) })
+            a.Scenes.Add(new Scene { AniTime = t, FogMode = FogMode.Linear, FogEnd = end, MotionBoundary = stop });
+        for (float t = 0.5f; t < 1; t += 0.02f)
+            Assert.InRange(a.Evaluate(t)!.FogEnd, 19.99f, 20.01f);
+        // and smooth states still spline through
+        a.Scenes[2].MotionBoundary = false;
+        Assert.False(MathF.Abs(a.Evaluate(0.9f)!.FogEnd - 20) < 0.01f);
+    }
+
+    [Fact]
     public void Missing_counterpart_does_not_pull_back_to_the_first_state()
     {
         // the ball exists in states 0..2 but not in state 3: the last interval it is in must not

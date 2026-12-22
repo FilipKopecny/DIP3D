@@ -141,8 +141,10 @@ public sealed class Animation
             nextNext?.AniTime ?? second.AniTime, u);
 
         var temp = first.Clone();
-        // the whole animation starts and ends at rest
-        temp.InterpolateState(w.WithEase(prev == null, nextNext == null), prev ?? first, second, nextNext ?? second);
+        // the whole animation starts and ends at rest.
+        // FIX: so does a key state that is itself marked "stop at this state": its own values (the fog) are not splined
+        // across it towards a state of a different world, which made them overshoot (the original ignored the flag here).
+        temp.InterpolateState(w.WithEase(prev == null || first.MotionBoundary, nextNext == null || second.MotionBoundary), prev ?? first, second, nextNext ?? second);
 
         // FIX: the original drove the permanent motion by the *interpolated* state time, which is not
         // linear in the first and last interval; the real time of the frame is used instead.
