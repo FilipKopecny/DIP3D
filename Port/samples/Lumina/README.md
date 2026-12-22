@@ -88,8 +88,14 @@ Under water the clear colour would show through the fog, so a large sphere in th
 
 Beyond the portal come three more worlds: the warp tunnel (`Tunel…` key states), outer space (`Vesmir…`) and the inner ride (`Vnutro…`). Each starts one frame after the last key state of the world before, behind a white or black veil (a small glowing sphere around the active camera). Both key states at each cut are motion boundaries, as at the dive, and the scene's own values ease there too, so the fog of one world does not overshoot towards the next.
 
-- **The tunnels** are rings of segments along a centre line that undulates in time. Each segment has two layers: an inner ring of flat tiles with the paintings (a cone would stretch a picture once round it) and an outer cone with a dreamy texture. The layers turn in opposite directions. The riders slide along the centre line, rolled round it.
-- **The warp tunnel** opens right by the swirl the portal lets them out of, and its mouth hardly moves while the rest undulates. A glowing torus round the mouth hides the ends of the tiles. The paintings are a little see-through and feathered at their borders, so the swirling lining shows through them. Inside, a deep violet fog swallows the far tunnel.
+- **The tunnels** follow a centre line that undulates in time, in segments. The layers of the walls turn in opposite directions. The riders slide along the centre line, rolled round it. The inner tunnel's walls are rings of flat tiles with the memories (a cone would stretch a picture once round it), and an outer cone with a dark texture.
+- **The warp tunnel** opens right by the swirl the portal lets them out of, and its mouth hardly moves while the rest undulates. A glowing torus rings the mouth. Its walls are smooth tubes, polygon meshes (new in 2.4):
+  - A lining of swirling light, mirrored from patch to patch, so its pattern runs on without a seam.
+  - In front of it the paintings, six round each segment, each on its own curved patch, taken from one picture of all five (`TunelMalby`).
+  - The patches overlap their neighbours, and alternate patches are in two meshes. Each painting is feathered at its borders, so it fades straight into the next.
+  - The tube is cut into meshes of four segments. Each keeps its vertices from key state to key state, so it morphs smoothly in between.
+  - Inside, most of the walls' light comes from two lights that travel with the riders, one of them off the axis. So the walls shade with the tunnel's bends, one side of the pipe is darker than the other, and in the modern look the riders cast shadows on them. Seen from outside, the walls only glow.
+  - Inside, a violet fog swallows the far tunnel.
 - **Outer space** is hundreds of units across, so its cameras set the 2.4 far plane (`CameraElement.Far`) to 460. It has the opening's sky: the same nebula sphere travelling with the camera and small twinkling stars. Far swirls of light (`Ziara1`, `Ziara2`, made from the two Haluz pictures) turn slowly behind the figures.
 - **The figures** are nebulae in the shapes of two 3D figures:
   - The 3D figures are built at about human size from cones between joints. `Kit.Scale` makes them about thirty times larger.
@@ -124,7 +130,7 @@ Key states are 0.04 to 1 s apart, closer where the motion is fast, 505 in all. O
 
 The manta flock that follows the pair changes its element names at two camera cuts, with a key state one frame before each, the same way as the cut from the opening. Each of its three sweeps can then start where its shot needs it. On so small a moon the ground under a manta a few units away is tilted by tens of degrees, so in the tracking shot the mantas fly level with the camera's ground rather than their own, or they would look rolled on edge. At the shore they gather in a loose arc behind him, noses to him and tails outwards; on the way they arc high over him, so that none of them passes close to the low camera in the shallows. Their tails are softer than the circling flock's glowing spikes: three short, dim, jointed pieces that droop and curl after the wing beat.
 
-The jungle has about 2,700 elements in the busiest key state. To keep the file and the rendering manageable, the generator samples the cameras every 0.1 s and at every key state, and leaves out each scenery group that no camera sees between a key state and the next: outside the view, beyond the fog, or behind the moon's horizon. The file is a ZIP archive of 8 MB, holding 48 MB of text (see [the file format](../../docs/ani-format.md#compressed-files-24)). The jungle shots render at roughly 10 frames per second, so the editor plays them slower than real time; rendered to video, the film runs at full speed.
+The jungle has about 2,700 elements in the busiest key state. To keep the file and the rendering manageable, the generator samples the cameras every 0.1 s and at every key state, and leaves out each scenery group that no camera sees between a key state and the next: outside the view, beyond the fog, or behind the moon's horizon. The file is a ZIP archive of 7 MB, holding 44 MB of text (see [the file format](../../docs/ani-format.md#compressed-files-24)). The warp tunnel's meshes are in `Lumina.meshes` next to it (13 MB). The jungle shots render at roughly 10 frames per second, so the editor plays them slower than real time; rendered to video, the film runs at full speed.
 
 ## Modern rendering
 
@@ -151,7 +157,7 @@ None were downloaded. They come from two sources:
   - `Folia`: the lander's gold foil, tinted from `Papier`
   - `MFK`, `oli` and `Slnko` (the memories and the inner tunnel's lining, made dreamy: see below)
 - **Pictures added to this folder by hand** (the generator only reads them):
-  - `Paint001`, `Paint002`, `Paint006`, `Paint012` and `Paint016` (JPEG): the paintings of the 1998 samples at a higher resolution, on the warp tunnel's walls (`TunelMalba…`);
+  - `Paint001`, `Paint002`, `Paint006`, `Paint012` and `Paint016` (JPEG): the paintings of the 1998 samples at a higher resolution, on the warp tunnel's walls (`TunelMalby`, all five in one picture);
   - `Haluz1` and `Haluz2` (JPEG): swirls of neon light, the warp tunnel's lining and collar (`TunelSen`, `TunelVir`) and the far glows of space (`Ziara1`, `Ziara2`);
   - four photographs from the mountains (`__FurkotskyStit1`, `__MlynickaDolina1`, `___MyVelHincPleso`, `___TemnosmrecinskePlesa`): more memories (`SnFurkot`, `SnMlynicka`, `SnHincovo`, `SnTemno`).
 - **Painted by `tools/Lumina`** with tileable value noise:
@@ -180,7 +186,7 @@ The scene is described in code, in [tools/Lumina](../../tools/Lumina):
 | `Planet.cs` | The jungle moon: terrain, ocean, the route to the shore, and the flora grown in colonies and carpets around the cameras' sightlines |
 | `SpherePath.cs` | A smooth path over the moon's surface, measured in ground units |
 | `Depths.cs` | The underwater world: the canyon, its flora and fauna, the swimmers, the lamp, the portal and the way into it |
-| `Tunnel.cs` | A tunnel along a moving centre line: its frame, and its walls in segments of cones and painted tiles |
+| `Tunnel.cs` | A tunnel along a moving centre line: its frame, and its walls as cones, painted tiles or smooth tube meshes |
 | `Riders.cs` | The astronaut and the creature beyond the portal, their poses, and the white or black veil at the cuts |
 | `Warp.cs` | The space-time tunnel and the ride down it |
 | `Cosmos.cs` | Outer space: the sky, the figures, the memories and the way on |

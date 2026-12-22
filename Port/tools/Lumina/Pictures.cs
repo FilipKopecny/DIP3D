@@ -185,7 +185,7 @@ internal static class Pictures
 
         // the warp tunnel's walls: the paintings, their borders feathered into the lining behind them, and the two
         // swirls of light whole. As PNGs with an alpha channel, so that no white of theirs turns see-through.
-        foreach (var n in Paintings) Wall(Path.Combine(given, $"Paint{n}.jpg"), Path.Combine(dir, $"TunelMalba{n}.png"), 0.08f);
+        Atlas(Paintings.Select(n => Path.Combine(given, $"Paint{n}.jpg")).ToArray(), Path.Combine(dir, PaintingAtlas), 0.2f);
         Wall(Path.Combine(given, "Haluz1.JPG"), Path.Combine(dir, "TunelSen.png"), 0);
         Wall(Path.Combine(given, "Haluz2.JPG"), Path.Combine(dir, "TunelVir.png"), 0);
         // the two glows of the far sky: the swirls of light on black, the black turned see-through
@@ -207,6 +207,32 @@ internal static class Pictures
 
     /// <summary>The paintings (PaintNNN.jpg) on the tunnel's walls.</summary>
     public static readonly string[] Paintings = ["001", "002", "006", "012", "016"];
+
+    /// <summary>The paintings side by side in one picture, <see cref="AtlasGrid"/> × <see cref="AtlasGrid"/> cells from the top left.</summary>
+    public const string PaintingAtlas = "TunelMalby.png";
+
+    public const int AtlasGrid = 3;
+
+    /// <summary>The atlas: each picture squared into its cell (left to right, then down), its borders feathered.</summary>
+    private static void Atlas(string[] sources, string target, float feather)
+    {
+        const int Cell = 512, S = Cell * AtlasGrid;
+        var atlas = new Picture(S, S);
+        for (int k = 0; k < sources.Length; k++)
+        {
+            var p = Picture.Load(sources[k], Cell, Cell);
+            int ox = k % AtlasGrid * Cell, oy = k / AtlasGrid * Cell;
+            for (int y = 0; y < Cell; y++)
+            for (int x = 0; x < Cell; x++)
+            {
+                float u = (x + 0.5f) / Cell, v = (y + 0.5f) / Cell, d = MathF.Min(MathF.Min(u, 1 - u), MathF.Min(v, 1 - v));
+                int i = (oy + y) * S + ox + x;
+                atlas.Rgb[i] = p.Rgb[y * Cell + x];
+                atlas.A[i] = Kit.Smooth(0, feather, d);
+            }
+        }
+        atlas.Save(target);
+    }
 
     /// <summary>A picture made square, opaque, its borders fading out over <paramref name="feather"/> of its side.</summary>
     private static void Wall(string source, string target, float feather)

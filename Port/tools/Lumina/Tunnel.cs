@@ -50,7 +50,32 @@ internal sealed class Tunnel
     /// cone, so that a picture keeps its proportions (a cone would stretch it once round the whole ring); the
     /// texture and colour functions then get <c>segment * Panels + tile</c>.
     /// </summary>
-    internal sealed record Layer(string Name, float Scale, Func<int, string> Texture, Func<int, Rgba> Colour, float Alpha = 1, float SpinPerSecond = 0, float Glow = 1, int Panels = 0);
+    /// <para>
+    /// With <paramref name="Smooth"/> the layer is a smooth tube instead (a polygon mesh, new in 2.4), still in
+    /// <paramref name="Panels"/> patches round each segment, each with its own picture: from the
+    /// <paramref name="Cell"/> of an atlas (a grid of <paramref name="AtlasGrid"/> × <paramref name="AtlasGrid"/>
+    /// pictures in the layer's texture), or, without one, the whole texture mirrored from patch to patch so that it
+    /// runs on without a seam. With <paramref name="Overlap"/> the patches reach that far (a fraction of their size)
+    /// into their neighbours, and alternate patches (a checkerboard) go into two meshes, the second a hair nearer the
+    /// axis: a picture feathered at its borders then fades straight into the next one, with no gap between them.
+    /// </para>
+    internal sealed record Layer(string Name, float Scale, Func<int, string> Texture, Func<int, Rgba> Colour, float Alpha = 1, float SpinPerSecond = 0, float Glow = 1, int Panels = 0,
+        bool Smooth = false, Func<int, int>? Cell = null, int AtlasGrid = 1, float Overlap = 0, float Lit = 0);
+
+    /// <summary>
+    /// A wall's material: it glows in the layer's colour, but the <see cref="Layer.Lit"/> share of it comes from the
+    /// lights instead, so the walls shade with the tunnel's bends and darken away from the lights.
+    /// </summary>
+    private static T Wall<T>(T e, Layer layer, Rgba colour, string texture) where T : Element
+    {
+        Kit.Glow(e, colour, layer.Alpha, texture, layer.Glow);
+        float lit = layer.Lit;
+        if (lit <= 0) return e;
+        e.Emission = new Rgba(colour.R * (1 - lit), colour.G * (1 - lit), colour.B * (1 - lit), 1);
+        e.Diffuse = new Rgba(MathF.Min(1, colour.R * lit), MathF.Min(1, colour.G * lit), MathF.Min(1, colour.B * lit), layer.Alpha);
+        e.Ambient = new Rgba(colour.R * lit * 0.3f, colour.G * lit * 0.3f, colour.B * lit * 0.3f, 1);
+        return e;
+    }
 
     /// <summary>
     /// Adds the wall segments that start between <paramref name="from"/> and <paramref name="to"/> (distances along
@@ -61,7 +86,9 @@ internal sealed class Tunnel
     {
         int first = (int)MathF.Ceiling(MathF.Max(from, sMin) / Segment), last = (int)MathF.Floor(MathF.Min(to, sMax - Segment) / Segment);
         int count = 0;
-        foreach (var layer in layers)
+        foreach (var layer in layers.Where(l => l.Smooth))
+            count += Tube(scene, t, layer, first, last, open, sMin, sMax);
+        foreach (var layer in layers.Where(l => !l.Smooth))
         for (int i = first; i <= last; i++)
         {
             float s0 = i * Segment, s1 = s0 + Segment;
@@ -94,6 +121,103 @@ internal sealed class Tunnel
         }
         return count;
     }
+
+    /// <summary>Segments in one tube mesh: a mesh keeps its vertices from key state to key state, so that it morphs.</summary>
+    private const int ChunkSegments = 4;
+
+    /// <summary>About the angle between the tube's vertices round it.</summary>
+    private const float StepDegrees = 10f;
+
+    /// <summary>Vertex rows along a patch, beyond the first.</summary>
+    private const int AlongSteps = 2;
+
+    /// <summary>
+    /// The layer as a smooth tube: polygon meshes of <see cref="ChunkSegments"/> segments each, every chunk that holds
+    /// a segment from <paramref name="first"/> to <paramref name="last"/>, whole (a chunk keeps its vertex count, so it
+    /// morphs from key state to key state). Its faces and normals look at the axis.
+    /// </summary>
+    private int Tube(GroupElement scene, float t, Layer layer, int first, int last, Func<float, float>? open, float sMin, float sMax)
+    {
+        int minSeg = (int)MathF.Ceiling(sMin / Segment), maxSeg = (int)MathF.Floor((sMax - Segment) / Segment);
+        if (sMax == float.MaxValue) maxSeg = int.MaxValue;
+        int n = Math.Max(1, layer.Panels);
+        float ov = layer.Overlap, span = 360f / n;
+        int around = Math.Max(1, (int)MathF.Round(span * (1 + 2 * ov) / StepDegrees));
+        bool checker = ov > 0;
+        int count = 0;
+        for (int c = FloorDiv(first, ChunkSegments); c <= FloorDiv(last, ChunkSegments); c++)
+        {
+            int s0 = Math.Max(c * ChunkSegments, minSeg), s1 = Math.Min(c * ChunkSegments + ChunkSegments - 1, maxSeg);
+            if (s1 < s0) continue;
+            for (int parity = 0; parity < (checker ? 2 : 1); parity++)
+            {
+                var pos = new List<float>();
+                var nor = new List<float>();
+                var uv = new List<float>();
+                var idx = new List<int>();
+                // the second half of the checkerboard a hair nearer the axis, so the overlaps do not flicker
+                float inset = parity == 0 ? 1 : 0.994f;
+                for (int i = s0; i <= s1; i++)
+                {
+                    // the rows of this segment's patches (reaching into the neighbours by the overlap): frames and radii
+                    var rows = new (Vector3 P, Vector3 N, Vector3 B, float R)[AlongSteps + 1];
+                    for (int j = 0; j <= AlongSteps; j++)
+                    {
+                        float s = (i - ov + (1 + 2 * ov) * j / AlongSteps) * Segment;
+                        var f = At(s, t);
+                        float k = Math.Max(open?.Invoke(s) ?? 1, 0.001f);
+                        rows[j] = (f.P, f.N, f.B, Radius(s, t) * layer.Scale * k * inset);
+                    }
+                    for (int p = 0; p < n; p++)
+                    {
+                        if (checker && (i + p) % 2 != parity) continue;
+                        int id = i * n + p;
+                        int baseIndex = pos.Count / 3;
+                        float phi0 = layer.SpinPerSecond * t + span * (p - ov);
+                        for (int j = 0; j <= AlongSteps; j++)
+                        for (int m = 0; m <= around; m++)
+                        {
+                            var row = rows[j];
+                            float phi = (phi0 + span * (1 + 2 * ov) * m / around) * Deg;
+                            var outward = MathF.Cos(phi) * row.N + MathF.Sin(phi) * row.B;
+                            var v = row.P + outward * row.R;
+                            pos.Add(v.X); pos.Add(v.Y); pos.Add(v.Z);
+                            nor.Add(-outward.X); nor.Add(-outward.Y); nor.Add(-outward.Z);
+                            // the picture's top runs along the tunnel; seen from the axis, its left-to-right runs against the angle
+                            float a = 1 - (float)m / around, b = (float)j / AlongSteps;
+                            if (layer.Cell != null)
+                            {
+                                int cell = layer.Cell(id), g = layer.AtlasGrid;
+                                uv.Add((cell % g + a) / g);
+                                uv.Add((g - 1 - cell / g + b) / g);
+                            }
+                            else
+                            {
+                                uv.Add(p % 2 == 0 ? a : 1 - a);
+                                uv.Add(i % 2 == 0 ? b : 1 - b);
+                            }
+                        }
+                        int w = around + 1;
+                        for (int j = 0; j < AlongSteps; j++)
+                        for (int m = 0; m < around; m++)
+                        {
+                            int q = baseIndex + j * w + m;
+                            // counter-clockwise seen from the axis
+                            idx.Add(q); idx.Add(q + w + 1); idx.Add(q + 1);
+                            idx.Add(q); idx.Add(q + w); idx.Add(q + w + 1);
+                        }
+                    }
+                }
+                if (idx.Count == 0) continue;
+                var data = new PolyMeshData(pos.ToArray(), nor.ToArray(), uv.ToArray(), idx.ToArray());
+                string name = checker ? $"{layer.Name}{(parity == 0 ? "A" : "B")}{c}" : $"{layer.Name}{c}";
+                scene.Add(Wall(new PolyMeshElement(name, data), layer, layer.Colour(s0 * n), layer.Texture(s0 * n)));
+                count++;
+            }
+        }
+        return count;
+    }
+    private static int FloorDiv(int a, int b) => (int)MathF.Floor((float)a / b);
 
     /// <summary>A ring of flat tiles round the tunnel at <paramref name="s"/>, facing its axis; each ring is turned a little against the last.</summary>
     private int Tiles(GroupElement scene, float t, Layer layer, int i, float s, float len, float open)

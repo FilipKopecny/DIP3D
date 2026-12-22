@@ -53,12 +53,18 @@ internal sealed class Warp
     /// <summary>
     /// The walls (also of the tunnel's end in outer space): a lining of swirling light (Haluz1), turning one way, and
     /// in front of it the paintings, a little see-through so that the swirls glow through them, turning the other way.
+    /// Both are smooth tubes (polygon meshes), each painting on its own curved patch, feathered into the lining.
     /// </summary>
     internal static readonly Tunnel.Layer[] Walls =
     [
-        new("TunelSen", 1.25f, _ => "TunelSen.png", _ => C(0.6f, 0.55f, 0.7f), SpinPerSecond: -24),
-        new("TunelMalba", 1f, i => $"TunelMalba{Pictures.Paintings[(i + i / 6) % Pictures.Paintings.Length]}.png", i => Pastel(i / 6, 0.55f), Alpha: 0.85f, SpinPerSecond: 16, Panels: 6),
+        new("TunelSen", 1.25f, _ => "TunelSen.png", _ => C(0.9f, 0.85f, 1f), SpinPerSecond: -24, Panels: 4, Smooth: true, Lit: 0.85f),
+        new("TunelMalba", 1f, _ => Pictures.PaintingAtlas, _ => C(1f, 0.97f, 1f), Alpha: 0.85f, SpinPerSecond: 16, Panels: 6,
+            Smooth: true, Cell: i => (i + i / 6) % Pictures.Paintings.Length, AtlasGrid: Pictures.AtlasGrid, Overlap: 0.14f, Lit: 0.85f),
     ];
+
+    /// <summary>The walls seen from outside: all glow (the lights are inside), the lining at full strength.</summary>
+    internal static readonly Tunnel.Layer[] WallsOutside =
+        Walls.Select(l => l with { Lit = 0, Colour = l.Name == "TunelSen" ? _ => C(1f, 0.94f, 1f) : l.Colour, Glow = l.Name == "TunelSen" ? 1.2f : l.Glow }).ToArray();
 
     private static Rgba Pastel(int i, float v) => (i % 4) switch
     {
@@ -144,8 +150,8 @@ internal sealed class Warp
         float end = Smooth(CutLast, Duration, t);
         var haze = Inside ? Mix(C(0.13f, 0.07f, 0.22f), C(1f, 0.97f, 0.93f), end) : C(0.12f, 0.07f, 0.2f);
         scene.FogColor = haze;
-        scene.FogStart = Inside ? Kit.Lerp(0.5f, 3, end) : 30;
-        scene.FogEnd = Inside ? Kit.Lerp(17, 20, end) : 300;
+        scene.FogStart = Inside ? Kit.Lerp(6, 3, end) : 30;
+        scene.FogEnd = Inside ? Kit.Lerp(26, 20, end) : 300;
 
         Pair();
         Wall();
@@ -169,8 +175,8 @@ internal sealed class Warp
     {
         float s = HeroS(t);
         // outside, the whole unfolded part; inside, from a little behind the camera to beyond the haze
-        float from = Inside ? s - 8 : 0, to = Inside ? s + 52 : 62;
-        Tube.Build(scene, t, from, to, Walls, Open, sMax: ExitS);
+        float from = Inside ? s - 8 : 0, to = Inside ? s + 30 : 62;
+        Tube.Build(scene, t, from, to, Inside ? Walls : WallsOutside, Open, sMax: ExitS);
     }
 
     /// <summary>The tunnel unfolds from its mouth, faster than they can fly.</summary>
@@ -183,7 +189,7 @@ internal sealed class Warp
         var f = Tube.At(0, t);
         float r = Tube.Radius(0, t) * Open(0);
         var collar = Kit.Glow(new TorusElement("TunelObruc") { TubeRadius = 0.7f * Open(0), RingRadius = 1.1f * r, QualityX = 12, QualityY = 40 },
-            C(1f, 1f, 1f), 1f, "TunelVir.png", glow: 1.6f);
+            C(0.62f, 0.58f, 0.7f), 1f, "TunelVir.png", glow: 1f);
         Place(collar, f.P);
         PointZ(collar, -f.T);
         collar.Gamma = 40 * t;
@@ -193,7 +199,7 @@ internal sealed class Warp
     private void Backdrop(Rgba haze)
     {
         // the clear colour is black; beyond the tube a dark dream of swirling light, which the haze inside hides
-        var sky = Kit.Glow(new SphereElement("SnovePozadie") { Radius = 85, QualityX = 32, QualityY = 16, Alpha = -90, Beta = 30 * t }, C(0.3f, 0.26f, 0.38f), tex: "TunelVir.png");
+        var sky = Kit.Glow(new SphereElement("SnovePozadie") { Radius = 85, QualityX = 32, QualityY = 16, Alpha = -90, Beta = 30 * t }, C(0.62f, 0.56f, 0.75f), tex: "TunelVir.png");
         Place(sky, Transforms.World(scene.ActiveCamera!).Translation);
         scene.Insert(0, sky);
     }
@@ -207,17 +213,17 @@ internal sealed class Warp
         if (t > 5) return;
         float shut = 1 - Smooth(2.5f, 4.5f, t);
         var swirl = Kit.Glow(new DiskElement("ZdrojVir") { InnerRadius = 0, OuterRadius = 0.2f + 2.6f * shut, SweepAngle = 360, QualityX = 40, QualityY = 3, Gamma = -90 * t },
-            C(1f, 1f, 1f), 0.95f, "Ziara2.png", glow: 2);
+            C(0.7f, 0.66f, 0.8f), 0.7f, "Ziara2.png", glow: 1.2f);
         Place(swirl, Start - Vector3.UnitX * 0.3f);
         PointZ(swirl, Vector3.Normalize(new Vector3(0.6f, 0.15f, 1)));
         scene.Add(swirl);
-        var star = Kit.Glow(new SphereElement("Zdroj") { Radius = 0.7f, QualityX = 14, QualityY = 10 }, Mul(C(1f, 0.97f, 0.92f), shut), glow: 3);
+        var star = Kit.Glow(new SphereElement("Zdroj") { Radius = 0.45f, QualityX = 14, QualityY = 10 }, Mul(C(1f, 0.97f, 0.92f), 0.8f * shut), glow: 1.8f);
         Place(star, Start);
         scene.Add(star);
         for (int k = 0; k < 6; k++)
         {
             var ray = Kit.Glow(new ConeElement($"ZdrojLuc{k}") { BaseRadius = 0.25f, TopRadius = 0.01f, Height = 2.6f + 0.8f * (k % 2), QualityX = 8, QualityY = 1 },
-                C(1f, 0.97f, 0.9f), 0.45f * (1 - Smooth(2.5f, 4.5f, t)), glow: 2);
+                C(1f, 0.97f, 0.9f), 0.25f * (1 - Smooth(2.5f, 4.5f, t)), glow: 1.4f);
             Place(ray, Start);
             float a = k * 60 + 30 * t;
             PointZ(ray, new Vector3(0.3f, MathF.Sin(a * Deg), MathF.Cos(a * Deg)));
@@ -300,7 +306,10 @@ internal sealed class Warp
         // colours drifting through the spectrum, ahead of them and behind
         float s = HeroS(t);
         float h = t * 0.15f;
-        scene.Add(Light("SvetloTunelA", Tube.At(Inside ? s + 3 : 2, t).P, Hue(h, 1.1f), ambient: C(0.18f, 0.16f, 0.22f), linear: 0.15f));
+        // the lead light hangs off the axis, so one side of the pipe is lit and the other in shade, and the bends show
+        var lead = Tube.At(Inside ? s + 3 : 2, t);
+        var aside = Inside ? (MathF.Cos(0.4f * t) * lead.N + MathF.Sin(0.4f * t) * lead.B) * 0.45f * Tube.Radius(s + 3, t) : Vector3.Zero;
+        scene.Add(Light("SvetloTunelA", lead.P + aside, Hue(h, 1.1f), ambient: C(0.12f, 0.1f, 0.15f), linear: 0.15f, quadratic: 0.02f));
         scene.Add(Light("SvetloTunelB", Tube.At(Inside ? s - 2.5f : 0, t).P, Hue(h + 0.45f, 0.8f), linear: 0.2f));
     }
 

@@ -23,7 +23,7 @@ For the session that writes the next chapter of Lumina. Read this first, then [s
   - a second tunnel, and an inner ride into an unknown void.
 - **A polish pass followed** (the user's review):
   - The portal entry keeps the lighting of the shots before it.
-  - The warp tunnel opens at the teleport, with a glowing collar over the tiles' ends and a violet fog inside.
+  - The warp tunnel opens at the teleport, with a glowing collar and a violet fog inside. Its walls are smooth tube meshes instead of flat tiles.
   - Outer space has the opening's sky.
   - The figures are blurred nebulae rendered from the 3D figures, with texture morph between poses.
   - The memories are see-through veils all round him.
@@ -109,7 +109,10 @@ Inside `Compose()`:
 
 **The worlds beyond the portal** have no scenery to cull, so they are simpler than `Depths`: `Duration`, `KeyTimes()` and `Build(t, offset)` only. Their shared parts:
 
-- `Tunnel.cs`: a tunnel along a centre line `Center(s, t)` with a radius `Radius(s, t)`. `At(s, t)` gives its frame, `Point(s, t, phi, rho)` a point in it, and `Build` its walls, layer by layer (`Panels > 0` makes a ring of flat tiles, so a painting is not stretched).
+- `Tunnel.cs`: a tunnel along a centre line `Center(s, t)` with a radius `Radius(s, t)`. `At(s, t)` gives its frame, `Point(s, t, phi, rho)` a point in it, and `Build` its walls, layer by layer.
+  - `Panels > 0` makes a ring of flat tiles, so a painting is not stretched.
+  - `Smooth` makes the layer a smooth tube of polygon meshes instead: a patch per painting from an atlas (`Cell`), and `Overlap` to cross-fade the patches. `Lit` is the share of a wall's colour that comes from the lights instead of its glow. The warp's walls are lit inside (`Warp.Walls`) and pure glow outside (`Warp.WallsOutside`, also the tube's end in `Cosmos`), because their faces look at the axis.
+  - Each mesh holds four whole segments and keeps its vertex count, so it morphs between key states. A mesh whose vertex count changed would jump.
 - `Riders.cs`: `Astronaut(...)` and `Creature(...)` place the two in any frame (`Kit.Orient`), `Float` and `Superman` are poses, and `Veil` is the white or black sphere around the camera at the cuts.
 - `Figures.cs`: the dancer and the creator, built from `Limb` cones between joints computed per key state.
 - `Apparitions.cs`: the figures as nebulae. Each pose is ray-traced (`Overbryce.Raytrace`) from where the astronaut floats, in colour and as a mask, and turned into a picture of gas. In the film each figure is a rectangle at `DancerFrame` or `CreatorFrame`, facing the astronaut (`Axes`). If you move a figure or the astronaut's resting place, the pictures follow on the next run.
@@ -136,9 +139,9 @@ dotnet run --project tools\Lumina -c Release -- --preview cosmos $env:TEMP\lumin
 
 - **Something passing too close to a low camera.** At the shore the mantas crossed past the shallows camera and filled the frame (4b7b60c). Measure the distances in the *interpolated* animation (`animation.Evaluate(t)`), the way `Program.cs` does for the fly-by, not only at the key states.
 - **Things rolled on edge on the small moon.** The ground a few units away is tilted by tens of degrees, so flying things should keep level with the camera's ground, not their own.
-- **File size.** `Lumina.ani` is saved zipped (`animation.Compressed = true` in `Program.cs`): 8 MB, holding 48 MB of text. The tool prints both sizes. GitHub warns above 50 MB and refuses files above 100 MB. Keep culling and key-state density in mind, and report the size. The text, not the zip, is what the editor parses on every open.
+- **File size.** `Lumina.ani` is saved zipped (`animation.Compressed = true` in `Program.cs`): 7 MB, holding 44 MB of text, plus 13 MB of tube meshes in `Lumina.meshes`. The tool prints the sizes of the `.ani`. GitHub warns above 50 MB and refuses files above 100 MB. Keep culling and key-state density in mind, and report the size. The text, not the zip, is what the editor parses on every open.
 - **Rendering speed.** The jungle shots render at about 10 fps, so the editor plays them slower than real time. Rendering to frames is unaffected.
-- **A picture upside down or mirrored** on a Bezier sheet: check the photographs in a still, against the original. The memory sheets in `Cosmos.cs` (`Canvas`) had to be flipped.
+- **A picture upside down or mirrored** on a Bezier sheet: check the photographs in a still, against the original. A Bezier patch takes a texture's width along its second direction and its height along its first, so a picture laid on it the obvious way turns a quarter. `Canvas` in `Cosmos.cs` accounts for this.
 - **Card edges and white holes.** A JPEG has no alpha channel, so its pure white turns see-through and makes ragged holes. Make a PNG with alpha from it (`Pictures.Wall`), feathered at its borders if its edges would show.
 - **See-through layers out of order.** Translucent elements are drawn in the order they are added: add them from the farthest to the nearest, as the memory veils are sorted.
 - **Lighting.** Lumina is lit for the modern renderer's HDR (`ClassicTextureLight = false`). Check every new shot in both looks: classic is the default, Ctrl+M or `--modern` switches.

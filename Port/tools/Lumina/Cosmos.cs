@@ -189,7 +189,7 @@ internal sealed class Cosmos
         // it spits them out, then shrinks back into itself and is gone
         float close = 1 - Smooth(6, 10, t);
         if (close <= 0) return;
-        Trail.Build(scene, t, 0, 40, Warp.Walls, s => close * (1 - 0.6f * Smooth(10, 40, s)), sMin: 0, sMax: 40);
+        Trail.Build(scene, t, 0, 40, Warp.WallsOutside, s => close * (1 - 0.6f * Smooth(10, 40, s)), sMin: 0, sMax: 40);
         // a glowing collar round the mouth hides the ends of the wall's pictures
         var collar = Glow(new TorusElement("UstaObruc") { TubeRadius = 0.55f * close, RingRadius = Trail.Radius(0, t) * 1.12f * close, QualityX = 12, QualityY = 40 },
             C(1f, 1f, 1f), 1f, "TunelSen.png", glow: 1.5f);
@@ -443,7 +443,7 @@ internal sealed class Cosmos
             var away = at - eye;
             if (away.Length() < 3.2f) at = eye + Vector3.Normalize(away) * 3.2f;
             float size = (4.5f + 3.5f * Rnd(j, 1415)) * (0.4f + 0.6f * on);
-            veils.Add(Canvas($"SpomienkaRoj{j}", at, middle - at, size, size, Take(MemoryOf(t, 0.5f * (j % 4)), j), 0.36f * on, 0.5f, j, 12 * MathF.Sin(0.4f * t + j), 1f));
+            veils.Add(Canvas($"SpomienkaRoj{j}", at, middle - at, size, size, Take(MemoryOf(t, 0.5f * (j % 4)), j), 0.5f * on, 0.5f, j, 12 * MathF.Sin(0.4f * t + j), 1f));
         }
 
         // see-through, so drawn from the farthest to the nearest
@@ -467,12 +467,14 @@ internal sealed class Cosmos
         var y = -s * x0 + c * y0;
         var turn = new GroupElement(name + "Os");
         Orient(turn, x, y, z, name);
-        // the sheet in its own plane, rippling in two waves; the picture's top at +Y, its face towards -Z (the viewer)
-        var sheet = Mesh(name + "Plachta", 5, 4, (i, j) =>
+        // the sheet in its own plane, rippling in two waves; the picture's top at +Y, its face towards -Z (the viewer).
+        // A Bezier patch takes the texture's across (s) along its second direction and its height (t) along its
+        // first, so the second runs across the picture as the viewer sees it (towards -X) and the first up it.
+        var sheet = Mesh(name + "Plachta", 4, 5, (i, j) =>
         {
-            float u = i / 4f, v = j / 3f;
-            float dz = ripple * (MathF.Sin(2.6f * t + 5 * u + phase) * 0.6f + MathF.Sin(1.7f * t + 4 * v + 2 * phase) * 0.4f);
-            return new Vector3((u - 0.5f) * w, (v - 0.5f) * h, dz);
+            float up = i / 3f, across = j / 4f;
+            float dz = ripple * (MathF.Sin(2.6f * t + 5 * across + phase) * 0.6f + MathF.Sin(1.7f * t + 4 * up + 2 * phase) * 0.4f);
+            return new Vector3((0.5f - across) * w, (up - 0.5f) * h, dz);
         }, grid: 12);
         var veil = Glow(sheet, C(1f, 1f, 1f), alpha, tex, glow);
         veil.TextureMorph = true;
