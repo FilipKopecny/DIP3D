@@ -39,8 +39,7 @@ internal sealed class Inner
     private static float Fade(float s) => 1 - Smooth(WallsEnd - 20, WallsEnd - 4, s);
 
     /// <summary>Where the memories have given way to the mucosa of the birth canal. Over the <see cref="BlendSegments"/>
-    /// before it they fade out, a whole mesh of four segments at a time (see <see cref="Tunnel.Layer.Opacity"/>), into the
-    /// mucosa behind them.</summary>
+    /// before it they fade out, segment by segment (see <see cref="Tunnel.Layer.Opacity"/>), into the mucosa behind them.</summary>
     private const int CanalSegment = 28, BlendSegments = 16;
 
     private static float CanalS => CanalSegment * Tube.Segment;
@@ -57,22 +56,20 @@ internal sealed class Inner
         float gone = 1 - Smooth(CutVoid, CutVoid + 2.5f, t);
         const int Round = 6;
         float S(int id) => id / Round * Tube.Segment;
-        // the memories blush pink and red on the way and fade into the mucosa behind them; the dark lining behind both
-        // glows the red of flesh
+        // the memories blush pink and red on the way and fade, segment by segment, into the mucosa behind them; the
+        // dark lining behind both glows the red of flesh
         float Memories(int id) => Kit.Clamp01((CanalSegment - id / Round) / (float)BlendSegments);
-        // the mucosa rises out of the dark behind them as they fade, so that no edge of it shows in their gaps
-        float Mucosa(int id) => Kit.Clamp01((id / Round - (CanalSegment - BlendSegments) + 4) / (float)BlendSegments);
         return
         [
-            // the canal: a tube of mucosa a little outside the memories, from where they begin to fade, the picture
-            // mirrored from patch to patch, so it runs on without a seam. Added first, so it is behind them
-            new("VnutroSliznica", 1.03f, _ => Pictures.MucosaWall, id => Mul(C(1f, 0.9f, 0.92f), 0.9f * Mucosa(id) * Fade(S(id)) * gone), SpinPerSecond: 9, Panels: Round,
-                Smooth: true, Opacity: id => id / Round >= CanalSegment - BlendSegments ? 1 : 0),
-            // smooth curved patches of one picture of the three memories, cross-fading into each other (see Warp.Walls);
-            // an even number round, so that the checkerboard of patches closes
-            new("VnutroSpomienky", 1f, _ => Pictures.MemoryAtlas,
+            // the canal: a tube of mucosa a little outside the memories, from where they begin to fade. Added first, so
+            // it is behind them
+            new("VnutroSliznica", 1.03f, _ => Pictures.MucosaWall, id => Mul(C(1f, 0.9f, 0.92f), 0.9f * Fade(S(id)) * gone), SpinPerSecond: 9, Panels: Round,
+                Smooth: true, Opacity: id => id / Round >= CanalSegment - BlendSegments ? 1 : 0, Chunk: 1),
+            // the memories flowing into each other in one picture, mirrored from patch to patch round the tunnel and
+            // along it, so that it runs on without a seam
+            new("VnutroSpomienky", 1f, _ => Pictures.MemoryWall,
                 id => Mul(Mix(C(1f, 0.95f, 1f), C(1f, 0.45f, 0.5f), PinkAt(S(id))), 0.9f * gone), SpinPerSecond: 9, Panels: Round,
-                Smooth: true, Cell: i => (i + i / Round) % 3, AtlasGrid: Pictures.MemoryGrid, Overlap: 0.14f, OverlapAlong: false, Opacity: Memories),
+                Smooth: true, Opacity: Memories, Chunk: 1),
             new("VnutroTma", 1.25f, _ => "Tma.bmp", i => Mul(Mix(C(1f, 1f, 1f), C(3.5f, 0.7f, 0.85f), PinkAt(i * Tube.Segment)), Fade(i * Tube.Segment) * gone),
                 SpinPerSecond: -14),
         ];

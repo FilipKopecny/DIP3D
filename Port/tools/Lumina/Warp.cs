@@ -59,7 +59,7 @@ internal sealed class Warp
     [
         new("TunelSen", 1.25f, _ => "TunelSen.png", _ => C(0.9f, 0.85f, 1f), SpinPerSecond: -24, Panels: 4, Smooth: true, Lit: 0.85f),
         new("TunelMalba", 1f, _ => Pictures.PaintingAtlas, _ => C(1f, 0.97f, 1f), Alpha: 0.85f, SpinPerSecond: 16, Panels: 6,
-            Smooth: true, Cell: i => (i + i / 6) % Pictures.Paintings.Length, AtlasGrid: Pictures.AtlasGrid, Overlap: 0.14f, Lit: 0.85f),
+            Smooth: true, Cell: i => (i + i / 6) % Pictures.Paintings.Length, AtlasGrid: Pictures.AtlasGrid, Overlap: 0.14f, Lit: 0.85f, OverlapAlong: false),
     ];
 
     /// <summary>The walls seen from outside: all glow (the lights are inside), the lining at full strength.</summary>
@@ -197,7 +197,7 @@ internal sealed class Warp
     private void Backdrop(Rgba haze)
     {
         // the clear colour is black; beyond the tube a dark dream of swirling light, which the haze inside hides
-        var sky = Kit.Glow(new SphereElement("SnovePozadie") { Radius = 85, QualityX = 32, QualityY = 16, Alpha = -90, Beta = 30 * t }, C(0.62f, 0.56f, 0.75f), tex: "TunelVir.png");
+        var sky = Kit.Glow(new SphereElement("SnovePozadie") { Radius = 85, QualityX = 32, QualityY = 16, Alpha = 0, Beta = 30 * t }, C(0.62f, 0.56f, 0.75f), tex: "TunelVir.png");
         Place(sky, Transforms.World(scene.ActiveCamera!).Translation);
         scene.Insert(0, sky);
     }

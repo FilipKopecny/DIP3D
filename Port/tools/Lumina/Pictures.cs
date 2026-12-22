@@ -200,6 +200,11 @@ internal static class Pictures
         Galaxy(Path.Combine(dir, "Galaxia2.png"), 1611, 3, 3.5f, new Vector3(0.95f, 0.8f, 1f), new Vector3(1f, 0.9f, 0.85f), 8);
         Galaxy(Path.Combine(dir, "Akrecia.png"), 1621, 2, 9f, new Vector3(1f, 0.72f, 0.45f), new Vector3(1f, 0.95f, 0.85f), 5);
         Ray(Path.Combine(dir, "Luc.png"));
+        // the dancer's ring of fire, for his apparition: tongues of flame
+        FlameRing(Path.Combine(dir, FlameRingPicture));
+        // the way on: a dark hole in swirling smoke, in two takes that turn against each other
+        Vortex(Path.Combine(dir, "Vir1.png"), 1901, 3, 6f);
+        Vortex(Path.Combine(dir, "Vir2.png"), 1911, 2, -4.5f);
         // the memories: each in two dreamy takes, which flow into each other
         Memory(Path.Combine(originals, "MFK.bmp"), Path.Combine(dir, "SnMFK0.png"), 701, new Vector3(0.85f, 0.78f, 1f), 0.5f, 0.5f, 1f, 0f);
         Memory(Path.Combine(originals, "MFK.bmp"), Path.Combine(dir, "SnMFK1.png"), 705, new Vector3(0.7f, 0.9f, 1f), 0.42f, 0.45f, 0.72f, 0.7f);
@@ -211,8 +216,8 @@ internal static class Pictures
         Memory(Path.Combine(given, "__MlynickaDolina1.jpg"), Path.Combine(dir, "SnMlynicka.png"), 741, new Vector3(1f, 0.85f, 0.8f), 0.5f, 0.52f, 0.95f, -0.3f);
         Memory(Path.Combine(given, "___MyVelHincPleso.jpg"), Path.Combine(dir, "SnHincovo.png"), 751, new Vector3(0.75f, 0.95f, 1f), 0.5f, 0.55f, 0.85f, 0.25f);
         Memory(Path.Combine(given, "___TemnosmrecinskePlesa.jpg"), Path.Combine(dir, "SnTemno.png"), 761, new Vector3(0.9f, 1f, 0.85f), 0.5f, 0.55f, 0.95f, -0.25f);
-        // the inner tunnel's walls: the three 1998 photographs in one picture, whole, feathered into the dark behind them
-        Atlas(new[] { "MFK.bmp", "oli.bmp", "Slnko.BMP" }.Select(n => Path.Combine(originals, n)).ToArray(), Path.Combine(dir, MemoryAtlas), MemoryGrid, 0.2f);
+        // the inner tunnel's walls: the three 1998 photographs flowing into each other
+        Collage(new[] { "MFK.bmp", "oli.bmp", "Slnko.BMP" }.Select(n => Path.Combine(originals, n)).ToArray(), Path.Combine(dir, MemoryWall));
         // the end of the inner tunnel, a birth canal: pink mucosa
         Mucosa(Path.Combine(dir, MucosaWall));
     }
@@ -257,10 +262,36 @@ internal static class Pictures
         wall.Save(target);
     }
 
-    /// <summary>The memories side by side for the inner tunnel's walls, <see cref="MemoryGrid"/> × <see cref="MemoryGrid"/> cells.</summary>
-    public const string MemoryAtlas = "SnSteny.png";
+    /// <summary>The inner tunnel's walls: the memories flowing into each other (see <see cref="Collage"/>).</summary>
+    public const string MemoryWall = "SnSplyv.png";
 
-    public const int MemoryGrid = 2;
+    /// <summary>
+    /// Pictures flowing into each other in one: each fills the square, and soft clouds of noise choose which shows
+    /// where, cross-fading wide, a little blurred, like a dream. Mirrored from patch to patch round the tunnel and along
+    /// it, it runs on without a seam.
+    /// </summary>
+    private static void Collage(string[] sources, string target)
+    {
+        const int S = 512;
+        var pictures = sources.Select(p => Blurred(Picture.Load(p, S, S), 1.5f)).ToArray();
+        var wall = new Picture(S, S);
+        for (int y = 0; y < S; y++)
+        for (int x = 0; x < S; x++)
+        {
+            float u = (x + 0.5f) / S, v = (y + 0.5f) / S;
+            var sum = Vector3.Zero;
+            float total = 0;
+            for (int k = 0; k < pictures.Length; k++)
+            {
+                float w = MathF.Exp(9 * Fbm(u, v, 2, 3, 1801 + 13 * k));
+                sum += pictures[k].Rgb[y * S + x] * w;
+                total += w;
+            }
+            wall.Rgb[y * S + x] = sum / total;
+            wall.A[y * S + x] = 1;
+        }
+        wall.Save(target);
+    }
 
     /// <summary>The paintings (PaintNNN.jpg) on the tunnel's walls.</summary>
     public static readonly string[] Paintings = ["001", "002", "006", "012", "016"];
@@ -357,6 +388,71 @@ internal static class Pictures
             float m = MathF.Max(c.X, MathF.Max(c.Y, c.Z));
             p[i % S, i / S] = m > 1e-3f ? c / MathF.Max(m, 0.3f) : Vector3.Zero;
             p.A[i] = Kit.Smooth(0.01f, 0.7f, m);
+        }
+        p.Save(target);
+    }
+
+    /// <summary>The ring of fire on the dancer's apparition (see <see cref="FlameRing"/>).</summary>
+    public const string FlameRingPicture = "SivaPlamene.png";
+
+    /// <summary>
+    /// A ring of fire for the ray tracer, the 1998 way (pure white is see-through): uneven tongues of flame licking
+    /// outwards, yellow at the ring, orange, then blue at their tips.
+    /// </summary>
+    private static void FlameRing(string target)
+    {
+        const int S = 256;
+        var p = new Picture(S, S);
+        for (int y = 0; y < S; y++)
+        for (int x = 0; x < S; x++)
+        {
+            float dx = (x + 0.5f) / S * 2 - 1, dy = (y + 0.5f) / S * 2 - 1;
+            float r = MathF.Sqrt(dx * dx + dy * dy), a = MathF.Atan2(dy, dx);
+            // the tongues lean as they rise, and lick out unevenly: a few long, many short
+            float b = a + 0.9f * MathF.Max(r - 0.7f, 0);
+            float tongues = 0.45f + 0.3f * MathF.Sin(11 * b + 1.3f + 1.5f * MathF.Sin(3 * b)) + 0.2f * MathF.Sin(23 * b + 2.1f) + 0.12f * MathF.Sin(41 * b + 0.4f);
+            float length = 0.03f + 0.32f * MathF.Pow(Math.Clamp(tongues, 0, 1), 3), q = (r - 0.7f) / length;
+            int i = y * S + x;
+            p.A[i] = 1;
+            p.Rgb[i] = q is < 0 or > 1 || r < 0.66f ? Vector3.One
+                : q < 0.45f ? Vector3.Lerp(new Vector3(1f, 0.88f, 0.5f), new Vector3(1f, 0.48f, 0.1f), q / 0.45f)
+                : Vector3.Lerp(new Vector3(1f, 0.48f, 0.1f), new Vector3(0.3f, 0.5f, 1f), (q - 0.45f) / 0.55f);
+        }
+        p.Save(target);
+    }
+
+    /// <summary>
+    /// Smoke swirling round a dark hole: a soft dark middle, see-through at its edge, ringed by wisps of violet and
+    /// blue light that wind in <paramref name="arms"/> arms, broken up by noise and blurred; all of it fades out
+    /// raggedly before the picture's edge.
+    /// </summary>
+    private static void Vortex(string target, int seed, int arms, float wind)
+    {
+        const int S = 512;
+        var light = new Vector3[S * S];
+        var dark = new float[S * S];
+        for (int y = 0; y < S; y++)
+        for (int x = 0; x < S; x++)
+        {
+            float u = (x + 0.5f) / S, v = (y + 0.5f) / S, dx = (u - 0.5f) * 2, dy = (v - 0.5f) * 2;
+            float r = MathF.Sqrt(dx * dx + dy * dy), a = MathF.Atan2(dy, dx);
+            float smoke = 0.35f + 0.65f * Fbm(u + 0.08f * MathF.Cos(a * 3), v + 0.08f * MathF.Sin(a * 2), 6, 5, seed);
+            float spiral = MathF.Pow(0.5f + 0.5f * MathF.Cos(arms * a - wind * MathF.Log(r + 0.05f) + 3 * smoke), 2f);
+            float band = Kit.Smooth(0.12f, 0.35f, r) * (1 - Kit.Smooth(0.55f, 0.95f, r));
+            var tint = Vector3.Lerp(new Vector3(0.55f, 0.35f, 1f), new Vector3(0.35f, 0.6f, 1f), Fbm(u, v, 3, 2, seed + 1));
+            light[y * S + x] = tint * (band * spiral * smoke * 1.4f);
+            dark[y * S + x] = 1 - Kit.Smooth(0.08f, 0.42f, r + 0.12f * (smoke - 0.5f));
+        }
+        var soft = Picture.Blur(light, S, S, 5);
+        var hole = Picture.Blur(dark, S, S, 8);
+        var p = new Picture(S, S);
+        for (int i = 0; i < S * S; i++)
+        {
+            var c = soft[i];
+            float m = MathF.Max(c.X, MathF.Max(c.Y, c.Z));
+            // the light, over the dark: where it is dark, the colour goes to a deep violet black
+            p.Rgb[i] = Vector3.Lerp(m > 1e-3f ? c / MathF.Max(m, 0.4f) : Vector3.Zero, new Vector3(0.02f, 0.01f, 0.05f), hole[i] * (1 - Kit.Smooth(0, 0.5f, m)));
+            p.A[i] = Math.Clamp(Kit.Smooth(0.02f, 0.6f, m) + 0.95f * hole[i], 0, 1);
         }
         p.Save(target);
     }

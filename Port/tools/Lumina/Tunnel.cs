@@ -21,6 +21,13 @@ internal sealed class Tunnel
     /// <summary>Length of one wall segment.</summary>
     public float Segment { get; init; } = 2f;
 
+    /// <summary>
+    /// The tunnel's general direction. Its cones are turned in a frame where this is +Z: an element pointing along
+    /// the world's X (a tunnel along X) is where its angles lock, and a small bend would flip them from one key state
+    /// to the next, the cone swinging across the screen in between.
+    /// </summary>
+    public Vector3 Axis { get; init; } = Vector3.UnitX;
+
     /// <summary>Where the tunnel is at <paramref name="s"/>: the centre, the way along it, and its up and side (N, B).</summary>
     public (Vector3 P, Vector3 T, Vector3 N, Vector3 B) At(float s, float t)
     {
@@ -60,12 +67,13 @@ internal sealed class Tunnel
     /// axis: a picture feathered at its borders then fades straight into the next one, with no gap between them.
     /// </para>
     /// <para>
-    /// <paramref name="Opacity"/> per segment (for a smooth layer, per mesh of <see cref="ChunkSegments"/> segments, from
-    /// its first) fades the layer out along the tunnel into a layer behind it; where it is 0 the layer is left out.
+    /// <paramref name="Opacity"/> per segment (for a smooth layer, per mesh, from its first segment) fades the layer out
+    /// along the tunnel into a layer behind it; where it is 0 the layer is left out. A smooth layer's meshes hold
+    /// <paramref name="Chunk"/> segments each (4 when 0): one segment each makes such a fade even.
     /// </para>
     internal sealed record Layer(string Name, float Scale, Func<int, string> Texture, Func<int, Rgba> Colour, float Alpha = 1, float SpinPerSecond = 0, float Glow = 1, int Panels = 0,
         bool Smooth = false, Func<int, int>? Cell = null, int AtlasGrid = 1, float Overlap = 0, float Lit = 0, bool OverlapAlong = true,
-        Func<int, float>? Opacity = null);
+        Func<int, float>? Opacity = null, int Chunk = 0);
 
     private static float OpacityOf(Layer layer, int id) => layer.Opacity?.Invoke(id) ?? 1;
 
@@ -96,7 +104,11 @@ internal sealed class Tunnel
         int count = 0;
         foreach (var layer in layers.Where(l => l.Smooth))
             count += Tube(scene, t, layer, first, last, open, sMin, sMax, eye);
+        var (fx, fy, fz) = Kit.Frame(Axis, MathF.Abs(Vector3.Normalize(Axis).Y) > 0.9f ? Vector3.UnitX : Vector3.UnitY);
+        Vector3 Local(Vector3 v) => new(Vector3.Dot(v, fx), Vector3.Dot(v, fy), Vector3.Dot(v, fz));
         foreach (var layer in layers.Where(l => !l.Smooth))
+        {
+        GroupElement? cones = null;
         for (int i = first; i <= last; i++)
         {
             float s0 = i * Segment, s1 = s0 + Segment;
@@ -121,17 +133,27 @@ internal sealed class Tunnel
                 Height = len + 2 * over,
                 QualityX = 20, QualityY = 2,
             }, layer.Colour(i), layer.Alpha * OpacityOf(layer, i), layer.Texture(i), layer.Glow);
-            Place(cone, p0 - d * over);
-            PointZ(cone, d);
+            if (cones == null)
+            {
+                cones = new GroupElement(layer.Name + "Os");
+                Orient(cones, fx, fy, fz, cones.Name);
+            }
+            // in the tunnel's own frame, its angles unwrapped, so that they never flip between key states
+            var dl = Vector3.Normalize(Local(d));
+            Place(cone, Local(p0 - d * over));
+            cone.Beta = MathF.Asin(Math.Clamp(dl.X, -1, 1)) / Deg;
+            cone.Alpha = Unwrap(cone.Name + ".a", MathF.Atan2(-dl.Y, dl.Z) / Deg);
             cone.Gamma = layer.SpinPerSecond * t + 47 * i;
-            scene.Add(cone);
+            cones.Add(cone);
             count++;
+        }
+        if (cones != null) scene.Add(cones);
         }
         return count;
     }
 
     /// <summary>Segments in one tube mesh: a mesh keeps its vertices from key state to key state, so that it morphs.</summary>
-    private const int ChunkSegments = 4;
+    private const int DefaultChunk = 4;
 
     /// <summary>About the angle between the tube's vertices round it.</summary>
     private const float StepDegrees = 10f;
@@ -140,7 +162,7 @@ internal sealed class Tunnel
     private const int AlongSteps = 2;
 
     /// <summary>
-    /// The layer as a smooth tube: polygon meshes of <see cref="ChunkSegments"/> segments each, every chunk that holds
+    /// The layer as a smooth tube: polygon meshes of <see cref="Layer.Chunk"/> segments each, every chunk that holds
     /// a segment from <paramref name="first"/> to <paramref name="last"/>, whole (a chunk keeps its vertex count, so it
     /// morphs from key state to key state). Its faces and normals look at the axis. Seen from <paramref name="eye"/>, the
     /// meshes are added from the farthest to the nearest: the see-through borders of a near one would otherwise hide
@@ -157,9 +179,10 @@ internal sealed class Tunnel
         bool checker = ov > 0;
         if (checker && n % 2 != 0) throw new ArgumentException("Overlapping patches need an even number round, so that the checkerboard closes.", nameof(layer));
         int count = 0;
-        for (int c = FloorDiv(first, ChunkSegments); c <= FloorDiv(last, ChunkSegments); c++)
+        int chunk = layer.Chunk > 0 ? layer.Chunk : DefaultChunk;
+        for (int c = FloorDiv(first, chunk); c <= FloorDiv(last, chunk); c++)
         {
-            int s0 = Math.Max(c * ChunkSegments, minSeg), s1 = Math.Min(c * ChunkSegments + ChunkSegments - 1, maxSeg);
+            int s0 = Math.Max(c * chunk, minSeg), s1 = Math.Min(c * chunk + chunk - 1, maxSeg);
             float opacity = OpacityOf(layer, s0 * n);
             if (s1 < s0 || opacity <= 0) continue;
             for (int parity = 0; parity < (checker ? 2 : 1); parity++)

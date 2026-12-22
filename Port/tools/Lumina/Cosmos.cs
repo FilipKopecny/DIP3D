@@ -192,22 +192,25 @@ internal sealed class Cosmos
 
     private void Quasar()
     {
-        // a brilliant point with its disk, and two jets shooting out of its poles
+        // a brilliant point with its disk, and two jets shooting out of its poles; gone while the memories float
+        // round him (through their veils its jet looked like a rod right in front of the camera)
+        float shown = 1 - Window(t, CutMemory1 - 1.2f, CutMemory1 - 0.2f, MemoriesGone, MemoriesGone + 1.5f);
+        if (shown <= 0) return;
         var p = new Vector3(-110, -25, 95);
         var axis = Vector3.Normalize(new Vector3(0.3f, 1f, 0.2f));
         // all of it soft: a glow facing the camera for the core, a hazy disk, and the jets as blurred rays
         var core = Glow(new DiskElement("KvazarJadro") { InnerRadius = 0, OuterRadius = 9, SweepAngle = 360, QualityX = 30, QualityY = 2 },
-            C(0.95f, 0.97f, 1f), 0.8f, "Svit.png", glow: 2.5f + 0.6f * Wave(t, 0.9f));
+            C(0.95f, 0.97f, 1f), 0.8f * shown, "Svit.png", glow: 2.5f + 0.6f * Wave(t, 0.9f));
         Place(core, p);
         PointZ(core, Vector3.Normalize(CameraEye() - p));
         scene.Add(core);
         var disk = Glow(new DiskElement("KvazarDisk") { InnerRadius = 0, OuterRadius = 20, SweepAngle = 360, QualityX = 40, QualityY = 3, Gamma = 40 * t },
-            C(1f, 0.9f, 0.8f), 0.7f, "Akrecia.png", glow: 1.6f);
+            C(1f, 0.9f, 0.8f), 0.7f * shown, "Akrecia.png", glow: 1.6f);
         Place(disk, p);
         PointZ(disk, axis);
         scene.Add(disk);
         for (int k = 0; k < 2; k++)
-            Ray($"KvazarPrud{k}", p, p + (k == 0 ? axis : -axis) * 95, 20, C(0.6f, 0.8f, 1f), 0.22f + 0.05f * Wave(t, 1.3f, 0.5f * k), 1f);
+            Ray($"KvazarPrud{k}", p, p + (k == 0 ? axis : -axis) * 95, 20, C(0.6f, 0.8f, 1f), (0.22f + 0.05f * Wave(t, 1.3f, 0.5f * k)) * shown, 1f);
     }
 
     // ================================================================== the tunnel's mouth
@@ -239,7 +242,7 @@ internal sealed class Cosmos
     private static readonly Tunnel Trail = new() { Center = TrailCenter, Radius = TrailRadius, Segment = 2f };
 
     /// <summary>Its far part, in longer segments: from afar only the swirling lining, as cones.</summary>
-    private static readonly Tunnel TrailFar = new() { Center = TrailCenter, Radius = TrailRadius, Segment = 3f };
+    private static readonly Tunnel TrailFar = new() { Center = TrailCenter, Radius = TrailRadius, Segment = 3f, Axis = TrailAway };
 
     /// <summary>Where the near part ends and the far part goes on, and where the far part ends (inside the sky sphere).</summary>
     private const float TrailNear = 40, TrailEnd = 360;
@@ -362,7 +365,22 @@ internal sealed class Cosmos
         var (center, half) = Apparitions.DancerFrame;
         var (x, y, z) = Apparitions.Axes(center);
         float breath = 1 + 0.015f * Wave(t, 6f);
-        Apparition("SivaOzvena", center - z * 8, x, y, 2 * half * 1.14f * breath, Apparitions.DancerTexture(Step - 3), 0.3f * Appear);
+        // he is a dark shadow: the sky brightens behind him, a soft violet glow and a turning nebula, so that he
+        // stands out against it
+        foreach (var (name, tex, size, alpha, spin, colour) in new[]
+        {
+            ("SivaZiara", "Svit.png", 1.7f, 0.5f, 0f, C(0.5f, 0.45f, 0.9f)),
+            ("SivaHmlovina", "Hmla2.png", 1.5f, 0.4f, 2f, C(0.8f, 0.78f, 0.95f)),
+        })
+        {
+            var glow = Glow(new DiskElement(name) { InnerRadius = 0, OuterRadius = half * size, SweepAngle = 360, QualityX = 40, QualityY = 3 },
+                colour, alpha * Appear, tex, glow: 1.3f);
+            Place(glow, center - z * 25);
+            PointZ(glow, z);
+            glow.Gamma = spin * t;
+            scene.Add(glow);
+        }
+        Apparition("SivaOzvena", center - z * 8, x, y, 2 * half * 1.14f * breath, Apparitions.DancerTexture(Step - 3), 0.2f * Appear);
         Apparition("Siva", center, x, y, 2 * half * breath, Apparitions.DancerTexture(Step), 0.95f * Appear);
         // the third eye opens, towards the way on: a glow on the picture where the eye is
         float eye = Smooth(CutWay - 0.5f, CutWay + 1, t);
@@ -425,6 +443,8 @@ internal sealed class Cosmos
         // at each flash a ray of light from the creator's finger to where the memory appears
         for (int k = 0; k < 3; k++)
         {
+            // (not to the memory behind him: that ray would pass right by the camera in front of him)
+            if (k == 1) continue;
             float f = Flashes[k], a = Window(t, f - 0.1f, f, f + 0.25f, f + 0.9f);
             if (t < f - 0.25f || t > f + 1.1f) continue;
             Ray($"Luc{k}", fingertip, MemorySpot(k), 2.4f, C(1f, 0.95f, 0.85f), 0.6f * a, 2);
@@ -550,17 +570,22 @@ internal sealed class Cosmos
         var toHim = Dir(Way, Rest);
         var group = new GroupElement("Vstup");
         Place(group, Way);
-        var rim = Glow(new DiskElement("VstupOkraj") { InnerRadius = 0, OuterRadius = 0.05f + 2.7f * open, SweepAngle = 360, QualityX = 40, QualityY = 3 },
-            C(0.9f, 0.8f, 1f), 0.95f, "Ziara2.png", glow: 2.5f);
-        var core = Glow(new DiskElement("VstupTma")
+        // all soft, like smoke: a violet glow behind, then swirls of smoke round a dark hole, turning against each
+        // other, from the farthest to the nearest (each is see-through)
+        (string Name, string Tex, float R, float Back, float Spin, float Alpha, float Glow, Rgba Colour)[] layers =
+        [
+            ("VstupZiara", "Svit.png", 6.5f, 0.6f, 0, 0.45f, 1.2f, C(0.6f, 0.45f, 0.95f)),
+            ("VstupDym", "Vir2.png", 4.6f, 0.4f, 50, 0.55f, 1f, C(0.85f, 0.75f, 0.9f)),
+            ("VstupVir", "Vir1.png", 3.6f, 0.2f, -80, 0.7f, 1.1f, C(0.9f, 0.8f, 0.95f)),
+            ("VstupTma", "Vir2.png", 2.4f, 0f, 120, 0.8f, 0.8f, C(0.75f, 0.65f, 0.9f)),
+        ];
+        foreach (var (name, tex, r, back, spin, alpha, glow, colour) in layers)
         {
-            InnerRadius = 0, OuterRadius = 0.04f + 2.2f * open, SweepAngle = 360, QualityX = 40, QualityY = 3,
-            RotationPermanent = true, RotationAngleZ = 360, RotationPeriod = 3,
-        }, C(0.3f, 0.22f, 0.45f), 1f, "Tma.bmp");
-        foreach (var (disk, back) in new[] { (rim, 0f), (core, 0.05f) })
-        {
-            Place(disk, toHim * back);
+            var disk = Glow(new DiskElement(name) { InnerRadius = 0, OuterRadius = 0.05f + r * open, SweepAngle = 360, QualityX = 40, QualityY = 3 },
+                colour, alpha, tex, glow);
+            Place(disk, toHim * -back);
             PointZ(disk, toHim);
+            disk.Gamma = spin * t;
             group.Add(disk);
         }
         scene.Add(group);
@@ -619,9 +644,9 @@ internal sealed class Cosmos
         // 0 .. 4.5 the mouth spits them out towards the camera
         if (Near(0, CutReveal))
             Add("KamVyvrh", Kit.Lerp(new Vector3(3, 0.3f, 0), Rest + new Vector3(-1.5f, 0.5f, 0), Smooth(0.5f, CutReveal, t)), 58, 0, CutReveal);
-        // 4.5 .. 9.5 below and behind him: the dancer fills the sky
+        // 4.5 .. 9.5 below and behind him: the dancer fills the sky, whole, from his flame to the lotus under his foot
         if (Near(CutReveal, CutLook))
-            Add("KamZjavenie", Kit.Lerp(hero + new Vector3(3, 3, -2), DancerChest + new Vector3(0, 6, 0), Smooth(4.8f, 8f, t)), 62, CutReveal, CutLook);
+            Add("KamZjavenie", Kit.Lerp(hero + new Vector3(3, 3, -2), Apparitions.DancerFrame.Center, 0.55f + 0.45f * Smooth(4.5f, 8f, t)), 74 - 6 * Smooth(4.5f, 8f, t), CutReveal, CutLook);
         // 9.5 .. 13 first person: the creator's face looms; he opens his eyes and points
         // 13 .. 16.5 over his shoulder: the first flash, the mountains
         if (Near(CutMemory1, CutMemory2))

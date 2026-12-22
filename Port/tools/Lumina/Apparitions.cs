@@ -144,30 +144,37 @@ internal static class Apparitions
             return image;
         }
 
-        var jobs = new List<(string File, Func<GroupElement> Build, (Vector3, float) Frame, int Seed, float Own)>();
         for (int k = 0; k < DancerPoses; k++)
         {
-            int kk = k;
-            jobs.Add((DancerTexture(k), () => Dancer(kk * DanceStep), DancerFrame, 1601, 0.4f));
+            // the dancer: a dark shadow with a glowing outline, in his glowing ring of fire, the flame in his hand
+            var (center, half) = DancerFrame;
+            var colour = Trace(Dancer(k * DanceStep), center, half, Pass.Colour, Load);
+            var mask = Trace(Dancer(k * DanceStep), center, half, Pass.Mask, Load);
+            var fire = Trace(Dancer(k * DanceStep), center, half, Pass.Fire, Load);
+            Shadow(colour, mask, fire, 1601).Save(Path.Combine(dir, DancerTexture(k)));
         }
         for (int i = 0; i < 6; i++)
         {
-            int ii = i;
-            // his face, beard and hands show more of their own (pale) colours, so that he is known
-            jobs.Add((CreatorTexture(i / 2, i % 2), () => Creator(ii / 2, ii % 2, out _), CreatorFrame, 1701, 0.8f));
-        }
-        foreach (var (file, build, (center, half), seed, own) in jobs)
-        {
-            var colour = Trace(build(), center, half, mask: false, Load);
-            var mask = Trace(build(), center, half, mask: true, Load);
-            Nebula(colour, mask, seed, own).Save(Path.Combine(dir, file));
+            // the creator: glowing gas; his face, beard and hands show more of their own (pale) colours, so that he is known
+            var (center, half) = CreatorFrame;
+            var colour = Trace(Creator(i / 2, i % 2, out _), center, half, Pass.Colour, Load);
+            var mask = Trace(Creator(i / 2, i % 2, out _), center, half, Pass.Mask, Load);
+            Nebula(colour, mask, 1701, 0.8f).Save(Path.Combine(dir, CreatorTexture(i / 2, i % 2)));
         }
     }
 
-    /// <summary>The figure ray-traced from the eye, square, the 1998 way (no glow): in its colours, or white on black.</summary>
-    private static Picture Trace(GroupElement figure, Vector3 center, float half, bool mask, Func<string, TextureImage?> textures)
+    private enum Pass { Colour, Mask, Fire }
+
+    /// <summary>The fire of the dancer: his ring and the flame in his hand.</summary>
+    private static bool IsFire(Element e) => e.Name is "SivaKruh" or "SivaOhen";
+
+    /// <summary>
+    /// The figure ray-traced from the eye, square, the 1998 way (no glow): in its colours; or as its shape, white on
+    /// black; or only its fire, the body black in front of it.
+    /// </summary>
+    private static Picture Trace(GroupElement figure, Vector3 center, float half, Pass pass, Func<string, TextureImage?> textures)
     {
-        if (mask)
+        if (pass == Pass.Mask)
             foreach (var e in Leaves(figure))
             {
                 // the shape alone: the ring of fire and the halo are light, not body
@@ -175,6 +182,13 @@ internal static class Apparitions
                 // the clouds he sits on are thin gas, not body
                 else if (e.Name.StartsWith("StvOblak", StringComparison.Ordinal)) Kit.Glow(e, C(0.3f, 0.3f, 0.3f));
                 else Kit.Glow(e, C(1f, 1f, 1f));
+            }
+        else if (pass == Pass.Fire)
+            foreach (var e in Leaves(figure))
+            {
+                if (!IsFire(e)) Kit.Glow(e, C(0f, 0f, 0f));
+                // the ring as tongues of flame (the 1998 ring's regular teeth would look like a gear wheel)
+                else if (e.Name == "SivaKruh") Kit.Glow(e, C(1f, 1f, 1f), 1f, Pictures.FlameRingPicture);
             }
         var scene = new Scene("Hmla");
         scene.Add(figure);
@@ -227,6 +241,45 @@ internal static class Apparitions
             // and it thins out before the picture's edge, so that its square never shows
             float edge = Kit.Smooth(0f, 0.1f, MathF.Min(MathF.Min(u, 1 - u), MathF.Min(v, 1 - v)));
             p.A[i] = Math.Clamp(b * (0.55f + 0.45f * cloud) + 0.4f * h * cloud + 0.55f * glowL, 0, 0.94f) * edge;
+        }
+        return p;
+    }
+
+    /// <summary>
+    /// The dancer as a shadow: his shape (from the mask) a deep indigo darker than the sky, a few stars in it, outlined
+    /// in glowing violet; his gold faint; his ring of fire and the flame in his hand glowing orange in a blue haze, like
+    /// a halo. The same clouds in every pose, so that he moves through them as the poses flow.
+    /// </summary>
+    private static Picture Shadow(Picture colour, Picture mask, Picture fire, int seed)
+    {
+        var m = mask.Luma();
+        var body = Picture.Blur(m, S, S, 1.6f);
+        var haze = Picture.Blur(m, S, S, 3.5f);
+        var lights = Picture.Blur(colour.Rgb, S, S, 1.5f);
+        var flames = Picture.Blur(fire.Rgb, S, S, 1.3f);
+        var fireL = fire.Luma();
+        var shape = Picture.Blur(fireL, S, S, 1.3f);
+        var halo = Picture.Blur(fireL, S, S, 6f);
+        var glow = Picture.Blur(fireL, S, S, 2.5f);
+        var p = new Picture(S, S);
+        for (int y = 0; y < S; y++)
+        for (int x = 0; x < S; x++)
+        {
+            int i = y * S + x;
+            float u = (x + 0.5f) / S, v = (y + 0.5f) / S;
+            float cloud = 0.5f + 0.5f * Pictures.Fbm(u, v, 4, 5, seed);
+            float b = body[i], h = haze[i];
+            // the outline: where the wide haze reaches beyond the body
+            float rim = Math.Clamp(h * 1.7f - b * 1.4f, 0, 1);
+            float heart = Kit.Smooth(0.04f, 0.35f, shape[i]);
+            var c = Vector3.Lerp(new Vector3(0.008f, 0.005f, 0.025f), new Vector3(0.035f, 0.025f, 0.08f), cloud) * b
+                    + new Vector3(0.6f, 0.55f, 1f) * rim * 1.2f
+                    + lights[i] * 0.08f * b
+                    + flames[i] * 0.9f + new Vector3(1f, 0.4f, 0.08f) * glow[i] * 0.35f + new Vector3(0.3f, 0.45f, 1f) * halo[i] * 0.5f;
+            if (Kit.Rnd(x * 7919 + y, seed + 9) > 0.994f && b > 0.5f) c += new Vector3(0.5f, 0.45f, 0.65f);
+            p.Rgb[i] = Vector3.Min(c * 1.5f / (Vector3.One + c), Vector3.One);
+            float edge = Kit.Smooth(0f, 0.1f, MathF.Min(MathF.Min(u, 1 - u), MathF.Min(v, 1 - v)));
+            p.A[i] = Math.Clamp(0.96f * b + 0.8f * rim + 1.4f * heart + 0.6f * glow[i] + 0.5f * halo[i], 0, 0.97f) * edge;
         }
         return p;
     }
