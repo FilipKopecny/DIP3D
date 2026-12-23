@@ -14,7 +14,7 @@ Directory.CreateDirectory(output);
 CheckOrient();
 
 // --preview <chapter> <folder>: only one of the chapters beyond the portal, with its textures, into another folder
-// (quick to load while working on it): depths (its end), warp, cosmos or inner
+// (quick to load while working on it): depths (its end), warp, cosmos, inner or birth
 if (args.Length == 3 && args[0] == "--preview")
 {
     Directory.CreateDirectory(args[2]);
@@ -29,7 +29,8 @@ if (args.Length == 3 && args[0] == "--preview")
         "warp" => Warp.KeyTimes().Select(t => Warp.Build(t, 0)),
         "cosmos" => Cosmos.KeyTimes().Select(t => Cosmos.Build(t, 0)),
         "inner" => Inner.KeyTimes().Select(t => Inner.Build(t, 0)),
-        _ => throw new ArgumentException("Chapters to preview: depths, warp, cosmos, inner."),
+        "birth" => Birth.KeyTimes().Select(t => Birth.Build(t, 0)),
+        _ => throw new ArgumentException("Chapters to preview: depths, warp, cosmos, inner, birth."),
     };
     preview.Scenes.AddRange(states);
     var previewPath = Path.Combine(args[2], $"Lumina-{args[1]}.ani");
@@ -91,7 +92,7 @@ foreach (float t in Depths.KeyTimes().Where(OffGrid))
 
 var cullable = Planet.Cullable.Concat(Depths.Cullable).ToDictionary();
 
-// beyond the portal: the warp tunnel, outer space, the inner ride. Each is a world of its own after a white or a
+// beyond the portal: the warp tunnel, outer space, the inner ride, the birth. Each is a world of its own after a white or a
 // black cut, with the same rest at both sides of it. They have no scenery to cull (checked: no name is shared).
 // A world starts one film frame after the last key state of the one before (both are white or black there).
 const float frame = 0.04f;
@@ -101,6 +102,7 @@ foreach (var (keyTimes, build, duration) in new (IEnumerable<float>, Func<float,
              (Warp.KeyTimes(), Warp.Build, Warp.Duration),
              (Cosmos.KeyTimes(), Cosmos.Build, Cosmos.Duration),
              (Inner.KeyTimes(), Inner.Build, Inner.Duration),
+             (Birth.KeyTimes(), Birth.Build, Birth.Duration),
          })
 {
     Rest(animation.Scenes[^1]);

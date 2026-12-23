@@ -4,7 +4,7 @@ For the session that writes the next chapter of Lumina. Read this first, then [s
 
 ## Where the film stands
 
-- **Length:** Lumina runs 194.6 s:
+- **Length:** Lumina runs 214.7 s:
 
   | Film time (s) | Chapter | Class |
   |---|---|---|
@@ -14,6 +14,7 @@ For the session that writes the next chapter of Lumina. Read this first, then [s
   | 127–145 | The space-time tunnel | `Warp` |
   | 145–176.6 | Outer space: the figures and the memories | `Cosmos` |
   | 176.6–194.6 | The inner ride and the void | `Inner` |
+  | 194.7–214.7 | The birth, through the newborn's eyes | `Birth` |
 
 - **The last chapter's request is done.** It asked for:
   - the astronaut and the creature entering the portal, with an effect;
@@ -28,8 +29,9 @@ For the session that writes the next chapter of Lumina. Read this first, then [s
   - The figures are blurred nebulae rendered from the 3D figures, with texture morph between poses.
   - The memories are see-through veils all round him.
   - The user added pictures to `samples/Lumina` for it: the paintings as JPEGs at a higher resolution, two neon swirls (`Haluz1`, `Haluz2`) and four mountain photographs. `Pictures.cs` makes the 2.4 pictures from them; the scene uses only what it makes.
-- **First person:** 13 of the 70 new seconds are through the helmet (about 1/5).
-- **The next chapter starts at 194.6 s,** in the void (`Inner.cs`, the `KamPrazdno` shot). The astronaut drifts alone, small and far from the camera, lit by a soft violet light; the black veil closes over the last second. The creature stayed behind in outer space, by the second tunnel's entrance (`Cosmos.cs`, `Pair()`).
+- **First person:** 13 of the 70 new seconds are through the helmet (about 1/5). The birth adds 20 s, all of it through his eyes.
+- **The film now ends with a birth** (`Birth.cs`, after the void): the user's idea. From the dark, first person: red light through his eyelids, then a white glare; a surgeon (green cap and mask) and a midwife (pink cap) lean in as his sight clears; a pacifier in her hand comes to where a newborn sees it and stays; then the dark. The user wanted the end held a while, and the hand blurred by its distance.
+- **Anything after it** would start at 214.7 s, in the black of the last fade. The creature stayed behind in outer space, by the second tunnel's entrance (`Cosmos.cs`, `Pair()`).
 - **The film is generated, not edited by hand.** All of it is C# in `tools/Lumina`, and running the tool rewrites `samples/Lumina/Lumina.ani` and every texture.
 
 ## Ground rules from the user
@@ -55,7 +57,7 @@ The tool prints the number of colonies and plants, the route lengths, the number
    - The jungle (`Planet.GrowFlora`) is then grown so that no plant blocks those sightlines and no low camera flies through a plant (`Planet.Keepout`).
 2. **Key states.**
    - `Intro`, `Story` and `Depths` each add key states with `Build(t, offset)`.
-   - Then `Warp`, `Cosmos` and `Inner`, in a loop: each starts one frame (0.04 s) after the last key state before it, with `Rest()` on both key states at the cut. A check stops the tool if one of their top-level names is also the name of culled scenery.
+   - Then `Warp`, `Cosmos`, `Inner` and `Birth`, in a loop: each starts one frame (0.04 s) after the last key state before it, with `Rest()` on both key states at the cut. A check stops the tool if one of their top-level names is also the name of culled scenery.
    - `Culling.Apply` drops every scenery group that no camera sees between one key state and the next.
    - `AniFile.Save` writes the file.
 
@@ -120,16 +122,18 @@ Inside `Compose()`:
 - `Riders.cs`: `Astronaut(...)` and `Creature(...)` place the two in any frame (`Kit.Orient`), `Float` and `Superman` are poses, and `Veil` is the white or black sphere around the camera at the cuts.
 - `Figures.cs`: the dancer and the creator, built from `Limb` cones between joints computed per key state.
 - `Apparitions.cs`: the figures as pictures. Each pose is ray-traced (`Overbryce.Raytrace`) from where the astronaut floats, in colour and as a mask, and for the dancer once more with only his fire. The creator becomes a picture of gas (`Nebula`), the dancer a dark shadow with a glowing outline and glowing fire (`Shadow`). In the film each figure is a rectangle at `DancerFrame` or `CreatorFrame`, facing the astronaut (`Axes`). If you move a figure or the astronaut's resting place, the pictures follow on the next run.
+- `Delivery.cs`: the birth's pictures. The surgeon, the midwife and the pacifier with her hand are models in metres, seen from the newborn's eye at the origin. They are ray-traced in the modern way with a mask pass for alpha. The faces are traced sharp, then blurred into `Levels` takes (premultiplied, so no dark fringe). The pacifier is traced with a lens (`Aperture`, `Focus`: depth of field, which only the ray tracer has) at each step of its way. Remember that a group turns about its parent's origin: `Placed` puts the turn in a group inside the placed one.
+- `Birth.cs`: the birth. Every blurred thing is a rectangle facing the eye with *texture morph*, its take chosen per key state by how clear his sight is. The eyelids sit 0.5 units in front of the camera, at two depths so they never fight where they overlap. A picture that is see-through along one edge must be see-through along the opposite edge too: the texture wraps, and an opaque row bleeds into the other edge as a thin line.
 - `Pictures.cs`: the 2.4 pictures made from the ones in `samples/Lumina`: the tunnel's walls, the far glows and the memories. `Pictures.Memories` lists which pictures flow through each memory.
 
 **Steps for a new chapter.** If it is a new world, for example in the void:
 
 1. Write a class like `Inner` (or like `Depths`, if it has scenery to cull).
-2. In `Program.cs`, add it to the list of worlds after `Inner`. If it has scenery to cull, add its `Sample` shots (with the off-grid key times) before `Culling.Apply`, and its `Cullable` dictionary.
+2. In `Program.cs`, add it to the list of worlds after `Birth`. If it has scenery to cull, add its `Sample` shots (with the off-grid key times) before `Culling.Apply`, and its `Cullable` dictionary.
 3. Add it to the `--preview` switch in `Program.cs`, so you can render it alone.
 4. Update `tests/Overbryce.Core.Tests/LuminaSampleTests.cs`: `EndTime`, and the list of worlds in the test of the cuts.
 
-**Previewing one chapter:** `--preview <chapter> <folder>` writes only that chapter (`depths` for its end, `warp`, `cosmos` or `inner`), with the textures, into a folder of your choice. It takes seconds, and a still from it renders much faster than from the whole film.
+**Previewing one chapter:** `--preview <chapter> <folder>` writes only that chapter (`depths` for its end, `warp`, `cosmos`, `inner` or `birth`), with the textures, into a folder of your choice. It takes seconds, and a still from it renders much faster than from the whole film.
 
 ```powershell
 dotnet run --project tools\Lumina -c Release -- --preview cosmos $env:TEMP\lumina-preview

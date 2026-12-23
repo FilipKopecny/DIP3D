@@ -73,12 +73,12 @@ public class LuminaSampleTests
     }
 
     [Fact]
-    public void Beyond_the_portal_come_the_warp_outer_space_and_the_inner_ride_each_after_a_clean_cut()
+    public void Beyond_the_portal_come_the_warp_outer_space_the_inner_ride_and_the_birth_each_after_a_clean_cut()
     {
         var a = Lumina.Value;
-        Assert.True(a.EndTime > 185, $"ends at {a.EndTime}");
+        Assert.True(a.EndTime > 210, $"ends at {a.EndTime}");
         float previous = 0;
-        foreach (string world in new[] { "Tunel", "Vesmir", "Vnutro" })
+        foreach (string world in new[] { "Tunel", "Vesmir", "Vnutro", "Zrodenie" })
         {
             int cut = a.Scenes.FindIndex(s => s.Name.StartsWith(world, StringComparison.Ordinal));
             Assert.True(cut > 0, world);

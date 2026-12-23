@@ -72,6 +72,7 @@ internal static class Textures
         Paint(dir, "Brada.bmp", Beard);
         Pictures.Generate(dir, given, originals);
         Apparitions.Generate(dir);
+        Delivery.Generate(dir);
     }
 
     // ------------------------------------------------------------------ beyond the portal

@@ -1,6 +1,6 @@
 # Lumina
 
-A 195-second animation made with Overbryce for the port. It opens on a planetary system seen from afar: a ringed gas giant circles its sun, and the small moon Lumina and a moonlet circle the giant. A lander comes in from deep space, shoots past the camera and heads for Lumina.
+A 215-second animation made with Overbryce for the port. It opens on a planetary system seen from afar: a ringed gas giant circles its sun, and the small moon Lumina and a moonlet circle the giant. A lander comes in from deep space, shoots past the camera and heads for Lumina.
 
 On the moon it touches down, and an astronaut walks down the ramp and hops through a forest of glowing fungi, ferns and spinning-ring trees. Jellyfish drift and manta-like fliers circle overhead. The astronaut touches a crystal, which flares up, and meets one of the locals.
 
@@ -8,7 +8,9 @@ The creature then leads him across the moon, which is covered in jungle: groves 
 
 The creature swims into the portal first, in a flash. He follows, pulled into its swirl, and everything turns white. A space-time tunnel unfolds out of the white and drags them in: its walls undulate, lined with the paintings from the 1998 samples, and the two tumble and slide down it wildly until it spits them out into outer space.
 
-There, under the night sky of the opening with far nebulae, milky galaxies and a quasar, two enormous figures fill the sky: a dancer with four arms in a ring of fire, after Shiva Nataraja in his cosmic dance, a dark shadow with a glowing outline against a brighter glow, and the creator of glowing gas as an old bearded man leaning out of the clouds. The creator points at the astronaut, and three flashes flood him with memories: blurred, dreamy photographs, the 1998 `MFK`, `oli` and `Slnko` and four more from the mountains, drifting all round him and melting into one another. Then the dancer's hand and the creator's finger show him the way on: a dark hole in swirling smoke, which draws him into a second tunnel. Its walls carry his memories, which fade one by one, until he drifts alone in an unknown void.
+There, under the night sky of the opening with far nebulae, milky galaxies and a quasar, two enormous figures fill the sky: a dancer with four arms in a ring of fire, after Shiva Nataraja in his cosmic dance, a dark shadow with a glowing outline against a brighter glow, and the creator of glowing gas as an old bearded man leaning out of the clouds. The creator points at the astronaut, and three flashes flood him with memories: blurred, dreamy photographs, the 1998 `MFK`, `oli` and `Slnko` and four more from the mountains, drifting all round him and melting into one another. Then the dancer's hand and the creator's finger show him the way on: a dark hole in swirling smoke, which draws him into a second tunnel. Its walls carry his memories, which fade one by one into the pink of a birth canal, until he drifts alone in an unknown void.
+
+Then he is born, and the film ends through his eyes. A warm red light gathers in the dark: the light through his closed eyelids. They open, heavily, onto a white blurred glare. Two soft shapes lean in from the sides, and his sight slowly clears: a surgeon in a green cap and mask, his eyes smiling, and a smiling midwife in a pink cap. Then a blur comes towards him from her side and sharpens as it comes: a pacifier in her hand, which stops just where a newborn sees it. It stays there a while, and the dark closes in.
 
 ![The astronaut waves at the creature in the crystal grove](../../docs/images/lumina-meeting.png)
 
@@ -79,6 +81,7 @@ dotnet run --project src\Overbryce.App -- samples\Lumina\Lumina.ani --frames out
 | 180.6–184.6 | `KamVpred` | First person from his head, looking down the tunnel of memories round its bends (the helmet would look straight on, into the wall) |
 | 184.6–190.6 | `KamTunel2` | The memories dissolve into pink mucosa with folds and veins, and the dark ahead glows a deep red: a birth canal; then the walls fall away into the dark |
 | 190.6–194.6 | `KamPrazdno` | The void: the camera falls back, and he dwindles alone in the dark |
+| 194.7–214.7 | `KamNovorodenec` | Birth, through the newborn's eyes: red light through his eyelids, which open (and blink) onto a white glare; the surgeon and the midwife lean in and come into focus; the pacifier comes and stays; then the dark |
 
 The opening is a miniature of the story's world at about 1/8 scale, with its own sky and camera. The sky sphere travels with that camera, so the system can be up to 95 units away; Overbryce's far plane is at 100. The story's elements first appear in the key state at 16 s, and the intro's last key state is one frame earlier, so the cut is clean.
 
@@ -86,7 +89,7 @@ The moon comes in two versions. The close-up story from 24 to 55 s keeps the ori
 
 Under water the clear colour would show through the fog, so a large sphere in the fog colour surrounds the scene. The fog grows denser and darker as they descend, and the lamp is a spot light in the helmet: with a soft edge (a high exponent and a wide cutoff). In the last shot a translucent cone also shows the beam. It is left out wherever the camera is inside the cone or close beside it, where it would read as a flat sheet hanging in front of the lens.
 
-Beyond the portal come three more worlds: the warp tunnel (`Tunel…` key states), outer space (`Vesmir…`) and the inner ride (`Vnutro…`). Each starts one frame after the last key state of the world before, behind a white or black veil (a small glowing sphere around the active camera). Both key states at each cut are motion boundaries, as at the dive, and the scene's own values ease there too, so the fog of one world does not overshoot towards the next.
+Beyond the portal come four more worlds: the warp tunnel (`Tunel…` key states), outer space (`Vesmir…`), the inner ride (`Vnutro…`) and the birth (`Zrodenie…`). Each starts one frame after the last key state of the world before, behind a white or black veil (a small glowing sphere around the active camera). Both key states at each cut are motion boundaries, as at the dive, and the scene's own values ease there too, so the fog of one world does not overshoot towards the next.
 
 - **The tunnels** follow a centre line that undulates in time, in segments. The layers of the walls turn in opposite directions. The riders slide along the centre line, rolled round it. The inner tunnel's walls are smooth tubes like the warp tunnel's (below): one picture of the three 1998 photographs flowing into each other in soft clouds (`SnSplyv`), mirrored from patch to patch, so it has no seams, with the dark of an outer cone behind. Towards its end the memories blush pink and fade, segment by segment, into a tube of mucosa just outside them (`Sliznica`).
 - **The warp tunnel** opens right by the swirl the portal lets them out of, and its mouth hardly moves while the rest undulates. A glowing torus rings the mouth. Its walls are smooth tubes, polygon meshes (new in 2.4):
@@ -110,6 +113,11 @@ Beyond the portal come three more worlds: the warp tunnel (`Tunel…` key states
   - Each render of the creator becomes a picture of glowing gas (`StvHmla00`–`21`): the shape blurred into a soft violet body with a glowing rim and a haze, his own colours shining through dimly, a few stars inside.
   - In the film each figure is one rectangle facing the astronaut, with *texture morph* on, so the poses flow into each other between key states. A larger, fainter echo of an earlier pose trails behind it.
 - **The memories** come over him as a swarm of see-through veils all round him, at different distances, drifting and rippling. The sky shows through them. The memory of the moment stands large in front of him. Every veil morphs from picture to picture of its memory, and at each flash the veils turn to the next memory one after another.
+- **The birth** is seen through the newborn's eyes, so it is about sight. The classic and modern renderers have no depth of field, so everything blurred is a picture:
+  - The room, the surgeon and the midwife are each one picture facing his eye, in 12 takes from a soft blur to sharp. *Texture morph* lets the takes flow into each other as his sight clears.
+  - The surgeon, the midwife and the pacifier in her hand are 3D models in metres, ray-traced from his eye (`Delivery.cs`). The room is painted.
+  - The pacifier is ray-traced with depth of field at each of 15 steps of its way to him, its focus where a newborn sees well. So it sharpens as it comes, and her hand behind it stays soft.
+  - The eyelids are two pictures just in front of the camera, glowing red as if the light shone through them. A white haze over everything thins as his sight clears.
 
 ## Hierarchical motion
 
@@ -175,6 +183,7 @@ None were downloaded. They come from two sources:
   - the jungle and the sea: the undergrowth (`Podrast`), the ocean, the moon seen from afar with its jungle and ocean (`PovrchMore`);
   - the depths: the seabed, the canyon rock, kelp, fish, starfish, the portal's swirl and the lamp's beam;
   - beyond the portal: the dark (`Tma`), a soft glow (`Svit`, also the sun's corona in the opening), the far nebulae (`Hmla1`, `Hmla2`), the galaxies (`Galaxia1`, `Galaxia2`), the quasar's disk (`Akrecia`), a soft ray (`Luc`) the mucosa of the birth canal (`Sliznica`, repeating seamlessly both ways), the inner tunnel's memories flowing into each other (`SnSplyv`), the swirls of smoke round the way on (`Vir1`, `Vir2`) and the dancer's ring of flame (`SivaPlamene`);
+  - the birth (see below): the delivery room's ceiling with the operating lamp (`ZrIzba00`–`11`), the surgeon and the midwife (`ZrChirurg00`–`11`, `ZrPorodna00`–`11`), the pacifier in her hand (`ZrCumel00`–`14`) and the eyelid (`ZrViecko`);
   - the 3D figures' materials, which their pictures are rendered from: the dreamy marbling (`Snivy`), the ring of fire (`OhnivyKruh`), the shadow (`Tien`) and the beard (`Brada`). The film itself does not use them;
   - the figures as nebulae (`SivaHmla…`, `StvHmla…`), see above;
   - the memories (`SnMFK0`/`1`, `SnOli0`/`1`, `SnSlnko0`/`1` and the four photographs): each picture blurred and enlarged to 512 pixels, gently swirled, with more colour and a bloom of its own light, tinted, and fading into the sky through a long, wispy edge. Each 1998 photograph comes in two takes, which morph into each other. The inner tunnel's lining keeps the 2.3 versions (`SnMFK`, `SnOli`, `SnSlnko`).
@@ -201,6 +210,8 @@ The scene is described in code, in [tools/Lumina](../../tools/Lumina):
 | `Apparitions.cs` | The figures as nebulae: their poses ray-traced and turned into pictures of gas |
 | `Pictures.cs` | The 2.4 pictures: the tunnel's walls, the glows and the memories, made from the pictures in this folder |
 | `Inner.cs` | The inner ride and the void |
+| `Birth.cs` | The birth, through the newborn's eyes |
+| `Delivery.cs` | The birth's pictures: the room, the surgeon, the midwife and the pacifier with her hand, modelled and ray-traced |
 | `Culling.cs` | Leaves out scenery that no camera sees |
 | `Kit.cs` | Helpers for materials, placement on the moon, camera aiming and easing curves |
 | `Textures.cs` | The procedural textures |
@@ -211,4 +222,4 @@ dotnet run --project tools\Lumina
 
 This rewrites `Lumina.ani` (zipped) and the textures in this folder.
 
-To work on one chapter beyond the portal, `--preview <chapter> <folder>` writes only that chapter, with its textures, into another folder. The chapters are `depths` (its end), `warp`, `cosmos` and `inner`. A preview is quick to open in the editor.
+To work on one chapter beyond the portal, `--preview <chapter> <folder>` writes only that chapter, with its textures, into another folder. The chapters are `depths` (its end), `warp`, `cosmos`, `inner` and `birth`. A preview is quick to open in the editor.

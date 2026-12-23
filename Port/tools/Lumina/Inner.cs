@@ -9,7 +9,7 @@ namespace Lumina;
 /// <summary>
 /// The inner ride. The second tunnel is dark, lined with the pictures of his memories, and it drags him on, slowly
 /// turning, limp, round its bends. Towards its end the walls turn pink and red, as if in a birth canal, then dissolve
-/// into the dark, until he drifts alone in an unknown void, the helmet lamp the only light. The film ends there.
+/// into the dark, until he drifts alone in an unknown void, the helmet lamp the only light. Then he is born (see <see cref="Birth"/>).
 /// </summary>
 internal sealed class Inner
 {
