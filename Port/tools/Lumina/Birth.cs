@@ -10,10 +10,13 @@ namespace Lumina;
 /// The birth, the film's end, through the newborn's eyes. Out of the dark of the canal a warm red light gathers: the
 /// light through his closed eyelids. They open, heavily, onto a white, blurred glare: the operating lamp above him.
 /// Two soft shapes lean in from the sides and his sight clears: a surgeon in a green cap and mask, his eyes smiling,
-/// and a smiling midwife. Then something comes towards him from her side, a blur, and sharpens as it comes: a
-/// pacifier, in her hand, stopping just where a newborn sees it. It stays there; then the dark.
+/// and a smiling midwife. Then something comes towards him from her side and his eye follows it, a moment late: a
+/// pacifier in her hand, which comes right up to his eye and fills nearly all he sees. It stays there; then the dark.
 /// <para>
-/// All that is blurred is a picture (see <see cref="Delivery"/>): the renderers have no depth of field.
+/// The blur is his eye's, by real optics (<see cref="Delivery.Defocus"/>): what is not at the distance he focuses on
+/// blurs by how far out of focus it is, times his pupil. So when he looks at the pacifier, the faces behind it blur
+/// even more than her hand. All that is blurred is a picture (see <see cref="Delivery"/>): the renderers have no
+/// depth of field.
 /// </para>
 /// </summary>
 internal sealed class Birth
@@ -24,9 +27,9 @@ internal sealed class Birth
     public const float U = 10;
 
     /// <summary>The eyes open; his sight clears; the pacifier comes and stops; the end fades in.</summary>
-    private const float Opening = 3.2f, ClearFrom = 4.6f, ClearTo = 11f, PacifierFrom = 11f, PacifierTo = 14.5f, End = 18.5f;
+    private const float Opening = 3.2f, ClearFrom = 4.6f, ClearTo = 11f, End = 18.5f;
 
-    private const float KeyStep = 0.25f;
+    private const float KeyStep = Delivery.StepTime, PacifierFrom = Delivery.PacifierFrom, PacifierTo = Delivery.PacifierFrom + Delivery.PacifierWay;
 
     public static IEnumerable<float> KeyTimes()
     {
@@ -52,7 +55,18 @@ internal sealed class Birth
     /// <summary>How clear his sight is: 0 a soft blur, 1 sharp.</summary>
     private float Clear => Smooth(ClearFrom, ClearTo, t);
 
-    private int Level => (int)MathF.Round(Clear * (Delivery.Levels - 1));
+    /// <summary>A newborn's first sight is blurred however he focuses: this much (sigma, radians), less as it clears.</summary>
+    private float Sight => 0.07f * MathF.Pow(1 - Clear, 1.7f);
+
+    /// <summary>
+    /// The take of a picture <paramref name="size"/> pixels across, showing <paramref name="half"/> metres either side at
+    /// <paramref name="distance"/>: his first blur and the blur of his focus together.
+    /// </summary>
+    private int Level(float distance, float half, int size, float scale = 1)
+    {
+        float defocus = Delivery.Defocus(t, distance), sigma = MathF.Sqrt(Sight * Sight + defocus * defocus);
+        return Delivery.LevelFor(sigma * size * distance / (2 * half), size, scale);
+    }
 
     /// <summary>How light it is: the dark of the canal, then the light through his eyelids, then the room.</summary>
     private float Light => Smooth(0.8f, 3.2f, t);
@@ -90,14 +104,20 @@ internal sealed class Birth
     }
 
     /// <summary>A picture facing his eye at <paramref name="center"/> (metres), <paramref name="half"/> half its side (or its width).</summary>
-    private void Picture(string name, Vector3 center, float halfX, float halfY, string texture, Rgba colour, float alpha, float roll = 0)
+    /// <remarks>A roll turns it about <paramref name="pivot"/> (the head), or about its middle.</remarks>
+    private void Picture(string name, Vector3 center, float halfX, float halfY, string texture, Rgba colour, float alpha, float roll = 0, Vector3? pivot = null)
     {
         var picture = Glow(new RectangleElement(name) { SizeX = 2 * halfX * U, SizeY = 2 * halfY * U }, colour, alpha, texture);
         picture.TextureMorph = true;
-        Place(picture, center * U);
         var (x, y, z) = Delivery.Axes(center);
         float c = MathF.Cos(roll * Deg), s = MathF.Sin(roll * Deg);
-        Orient(picture, x * c + y * s, y * c - x * s, z, name);
+        var (rx, ry) = (x * c + y * s, y * c - x * s);
+        var p = pivot ?? center;
+        // the middle, turned about the pivot within the picture's plane
+        var d = center - p;
+        float dx = Vector3.Dot(d, x), dy = Vector3.Dot(d, y);
+        Place(picture, (p + rx * dx + ry * dy + z * Vector3.Dot(d, z)) * U);
+        Orient(picture, rx, ry, z, name);
         scene.Add(picture);
     }
 
@@ -106,7 +126,7 @@ internal sealed class Birth
         // the ceiling, a little larger than he sees of it; and the lamp's glare, wide while his sight is blurred
         float d = Delivery.RoomDistance, halfY = d * MathF.Tan(30 * Deg) * 1.25f, halfX = halfY * Delivery.RoomW / Delivery.RoomH;
         var center = new Vector3(0, 0, -d);
-        Picture("ZrIzba", center, halfX, halfY, Delivery.Room(Level), Gray(Light * (0.85f + 0.15f * (1 - Clear))), 1);
+        Picture("ZrIzba", center, halfX, halfY, Delivery.Room(Level(d, halfX, Delivery.RoomW, Delivery.RoomBlur)), Gray(Light * (0.85f + 0.15f * (1 - Clear))), 1);
         var lampAt = new Vector3((Delivery.LampOnPicture.X - 0.5f) * 2 * halfX, (0.5f - Delivery.LampOnPicture.Y) * 2 * halfY, -d + 0.05f);
         var glare = Glow(new DiskElement("ZrLampaSvit") { InnerRadius = 0, OuterRadius = (0.55f + 0.9f * (1 - Clear)) * U, SweepAngle = 360, QualityX = 40, QualityY = 3 },
             C(1f, 0.97f, 0.9f), 0.85f * Light * (0.55f + 0.45f * (1 - Clear)), "Svit.png", glow: 2);
@@ -120,27 +140,32 @@ internal sealed class Birth
         float surgeon = Smooth(4.4f, 8.2f, t), midwife = Smooth(5f, 8.8f, t);
         var sway = new Vector3(0.006f * Wave(t, 3.1f), 0.004f * Wave(t, 2.3f, 0.3f), 0);
         var s = Lerp(new Vector3(-0.56f, 0.13f, -0.76f), Delivery.SurgeonAt, surgeon) + sway
-                + new Vector3(0, -0.012f * Window(t, 9.3f, 9.7f, 9.9f, 10.4f), 0) + new Vector3(0, -0.012f, 0);
-        var m = Lerp(new Vector3(0.56f, 0.16f, -0.76f), Delivery.MidwifeAt, midwife) - sway * 0.8f + new Vector3(0, -0.012f, 0);
+                + new Vector3(0, -0.012f * Window(t, 9.3f, 9.7f, 9.9f, 10.4f), 0);
+        var m = Lerp(new Vector3(0.56f, 0.16f, -0.76f), Delivery.MidwifeAt, midwife) - sway * 0.8f;
         float tilt = 5 * Smooth(12, 14, t) - 3 * Smooth(16, 17.5f, t);
-        // the farther first
+        // the farther first; each picture is the head with its body going on below the frame
         var faces = new[]
         {
-            ("ZrChirurg", s, Delivery.Surgeon(Level), -2 * surgeon + 2),
-            ("ZrPorodna", m, Delivery.Midwife(Level), tilt),
+            ("ZrChirurg", s, Delivery.Surgeon(Level(s.Length(), Delivery.FaceHalf, Delivery.FaceSize)), -2 * surgeon + 2),
+            ("ZrPorodna", m, Delivery.Midwife(Level(m.Length(), Delivery.FaceHalf, Delivery.FaceSize)), tilt),
         }.OrderByDescending(f => f.Item2.Length());
         foreach (var (name, at, texture, roll) in faces)
-            Picture(name, at, Delivery.FaceHalf, Delivery.FaceHalf, texture, Gray(0.97f), Light, roll);
+            Picture(name, at + Delivery.BodyOffset, Delivery.BodyHalfX, Delivery.BodyHalfY, texture, Gray(0.97f), Light, roll, pivot: at);
     }
 
     private void Pacifier()
     {
         if (t < PacifierFrom - KeyStep) return;
-        // one step of its way at every key state, then held, bobbing a little in her hand
+        // a picture of each step of its way at every key state, his focus following it; then held, bobbing a little
+        // in her hand
         int step = Math.Clamp((int)MathF.Round((t - PacifierFrom) / KeyStep), 0, Delivery.PacifierSteps - 1);
-        float u = Delivery.PacifierStep(step);
-        var bob = new Vector3(0.002f * Wave(t, 2.1f), 0.0018f * Wave(t, 1.7f, 0.3f), 0.003f * Wave(t, 2.9f, 0.6f)) * Smooth(PacifierTo, PacifierTo + 1, t);
-        Picture("ZrCumel", Delivery.PacifierFrame(u) + bob, Delivery.PacifierHalf, Delivery.PacifierHalf, Delivery.Pacifier(step), Gray(0.97f),
+        var (center, half) = Delivery.PacifierFrame(Delivery.PathAt(Delivery.StepAt(step)));
+        // the picture shows it as he sees it, so it may hang farther off, scaled: behind his eyelids, never in front of them
+        float behind = MathF.Max(1, 0.065f / center.Length());
+        center *= behind;
+        half *= behind;
+        var bob = new Vector3(0.0012f * Wave(t, 2.1f), 0.001f * Wave(t, 1.7f, 0.3f), 0.0012f * Wave(t, 2.9f, 0.6f)) * Smooth(PacifierTo, PacifierTo + 1, t);
+        Picture("ZrCumel", center + bob, half * Delivery.PacifierW / Delivery.PacifierH, half, Delivery.Pacifier(step), Gray(0.97f),
             Smooth(PacifierFrom - KeyStep, PacifierFrom + 0.5f, t));
     }
 

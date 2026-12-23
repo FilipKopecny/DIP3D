@@ -22,8 +22,24 @@ internal static class Delivery
     /// <summary>How many takes of the room and of the faces, from the most blurred (0) to sharp.</summary>
     public const int Levels = 12;
 
-    /// <summary>How many steps the pacifier takes on its way to him, a picture each.</summary>
-    public const int PacifierSteps = 15;
+    /// <summary>
+    /// The pacifier: a picture at every key state from <see cref="PacifierFrom"/>, while it comes (<see cref="PacifierWay"/>
+    /// seconds) and while his eye settles on it afterwards.
+    /// </summary>
+    public const float PacifierFrom = 11f, PacifierWay = 3.5f, StepTime = 0.25f;
+
+    public const int PacifierSteps = 19;
+
+    public static float StepAt(int k) => PacifierFrom + k * StepTime;
+
+    /// <summary>How far along its way the pacifier is at <paramref name="t"/> (0 to 1), easing in and out.</summary>
+    public static float PathAt(float t) => Smooth(PacifierFrom, PacifierFrom + PacifierWay, t);
+
+    /// <summary>The faces' and the room's pictures are this many pixels across (the room's width).</summary>
+    public const int FaceSize = 384;
+
+    /// <summary>The room's takes are blurred a little less than the faces'.</summary>
+    public const float RoomBlur = 0.8f;
 
     public static string Room(int level) => $"ZrIzba{level:00}.png";
     public static string Surgeon(int level) => $"ZrChirurg{level:00}.png";
@@ -38,8 +54,24 @@ internal static class Delivery
 
     public const float SurgeonTilt = -14, MidwifeTilt = 16;
 
-    /// <summary>Half the side of a face's picture, at the head.</summary>
+    /// <summary>
+    /// The scale of the faces' pictures: <see cref="FaceSize"/> pixels for twice this, at the head. Their blur takes are
+    /// measured by it.
+    /// </summary>
     public const float FaceHalf = 0.18f;
+
+    /// <summary>
+    /// A face's picture, with the body below it: half its width and height, and its middle below the head. The body
+    /// goes on far below the bottom of the frame, so that no one ends in the air.
+    /// </summary>
+    public const float BodyHalfX = 0.42f, BodyHalfY = 0.68f;
+
+    /// <summary>The picture's middle, below the head: its top well above the head, which the slant of the picture enlarges.</summary>
+    public static readonly Vector3 BodyOffset = new(0, 0.46f - BodyHalfY, 0);
+
+    private static int BodyW => (int)MathF.Round(FaceSize * BodyHalfX / FaceHalf);
+
+    private static int BodyH => (int)MathF.Round(FaceSize * BodyHalfY / FaceHalf);
 
     /// <summary>The room's picture: a ceiling this far away, a little larger than he sees of it.</summary>
     public const float RoomDistance = 2.2f;
@@ -49,36 +81,73 @@ internal static class Delivery
     /// <summary>The operating lamp's middle on the room's picture (0..1, from the top left).</summary>
     public static readonly Vector2 LampOnPicture = new(0.5f, 0.32f);
 
-    /// <summary>Where a newborn sees sharply.</summary>
-    public const float Focus = 0.112f;
+    // ------------------------------------------------------------------ his eye
 
-    /// <summary>The pacifier's way, 0 to 1: from up on the right, where the midwife holds it, to just in front of him.</summary>
+    /// <summary>
+    /// Where his eye is focused, in diopters (1 / metres): on the faces, until the pacifier comes nearer than they are;
+    /// then on the pacifier, following it a moment late, as eyes do.
+    /// </summary>
+    public static float Diopters(float t)
+    {
+        float faces = 2 / (SurgeonAt.Length() + MidwifeAt.Length());
+        return t < PacifierFrom ? faces : MathF.Max(faces, 1 / PacifierAt(PathAt(t - 0.8f)).Length());
+    }
+
+    /// <summary>The pupil's radius (metres): it narrows as the eye focuses near (the near reflex).</summary>
+    public static float Pupil(float t) => 0.003f - 0.0014f * Smooth(3, 17, Diopters(t));
+
+    /// <summary>
+    /// How blurred something at <paramref name="distance"/> is at <paramref name="t"/>, as the Gaussian's sigma in
+    /// radians: the circle of confusion is the pupil times how far out of focus it is (in diopters); sigma about half
+    /// its radius. The ray-traced pacifier gets the same from its lens.
+    /// </summary>
+    public static float Defocus(float t, float distance) => 0.5f * Pupil(t) * MathF.Abs(1 / distance - Diopters(t));
+
+    /// <summary>The take whose blur is nearest to <paramref name="sigma"/> pixels, for a picture <paramref name="size"/> pixels across.</summary>
+    public static int LevelFor(float sigma, int size, float scale = 1)
+    {
+        int best = 0;
+        for (int k = 1; k < Levels; k++)
+            if (MathF.Abs(Sigma(k, size) * scale - sigma) < MathF.Abs(Sigma(best, size) * scale - sigma)) best = k;
+        return best;
+    }
+
+    /// <summary>
+    /// The pacifier's way, 0 to 1: from beside the midwife's face, where she holds it, to right in front of his eyes on
+    /// its way to his mouth, so close that it fills nearly all he sees.
+    /// </summary>
     public static Vector3 PacifierAt(float u) =>
-        Lerp(new Vector3(0.34f, 0.04f, -0.62f), new Vector3(-0.022f, -0.03f, -0.125f), u) + new Vector3(0, 0.04f * MathF.Sin(MathF.PI * u), 0);
+        Lerp(new Vector3(0.34f, 0.04f, -0.62f), new Vector3(-0.002f, 0.006f, -0.036f), u) + new Vector3(0, 0.04f * MathF.Sin(MathF.PI * u), 0);
+
+    /// <summary>His mouth, below his eye: where the pacifier's teat points as it comes near.</summary>
+    private static readonly Vector3 Mouth = new(0, -0.045f, 0.005f);
 
     /// <summary>The pacifier's own axes on its way: turned to the midwife at first, then facing him.</summary>
     public static (Vector3 X, Vector3 Y, Vector3 Z) PacifierAxes(float u)
     {
         var p = PacifierAt(u);
-        var toEye = Vector3.Normalize(-p);
-        var forward = Vector3.Normalize(toEye + new Vector3(0.55f, 0.15f, 0) * (1 - u) + new Vector3(0.12f, -0.08f, 0));
+        // her hand turns it from herself towards his mouth: near his face, he sees the shield a little from above
+        var towards = Vector3.Normalize(Lerp(Vector3.Normalize(-p) + new Vector3(0, -0.08f, 0), Vector3.Normalize(Mouth - p), 0.6f * u));
+        var forward = Vector3.Normalize(towards + new Vector3(0.55f, 0.15f, 0) * (1 - u) + new Vector3(0.1f, 0, 0) * (1 - u));
         // rolled, so that her hand comes from the right and a little below her face, not across it
         var (x, y, z) = Frame(forward, Vector3.UnitY);
         float c = MathF.Cos(-38 * Deg), s = MathF.Sin(-38 * Deg);
         return (x * c + y * s, y * c - x * s, z);
     }
 
-    /// <summary>Step <paramref name="k"/> along the pacifier's way (0 to 1), easing in and out.</summary>
-    public static float PacifierStep(int k) => Smooth(0, 1, k / (float)(PacifierSteps - 1));
-
-    /// <summary>The middle of the pacifier's picture (it reaches to the hand) and half its side.</summary>
-    public static Vector3 PacifierFrame(float u)
+    /// <summary>
+    /// The middle of the pacifier's picture and half its height (16:9, like the film). Far off it reaches to her hand;
+    /// at the end it is all he sees, a little more, centred on his view.
+    /// </summary>
+    public static (Vector3 Center, float Half) PacifierFrame(float u)
     {
         var (x, y, z) = PacifierAxes(u);
-        return PacifierAt(u) + x * 0.035f + y * 0.03f - z * 0.03f;
+        var p = PacifierAt(u);
+        var center = Lerp(p + x * 0.035f + y * 0.03f - z * 0.03f, new Vector3(0, 0, p.Z), u);
+        return (center, Lerp(0.1f, -p.Z * MathF.Tan(30 * Deg) * 1.15f, u));
     }
 
-    public const float PacifierHalf = 0.1f;
+    public const int PacifierW = 1152, PacifierH = 648;
 
     /// <summary>The axes of a picture at <paramref name="center"/>, facing the eye: right, up and towards the eye.</summary>
     public static (Vector3 X, Vector3 Y, Vector3 Z) Axes(Vector3 center)
@@ -140,6 +209,20 @@ internal static class Delivery
         Limb(g, "Krk", new Vector3(0, -0.07f, -0.02f), new Vector3(0, -0.17f, -0.035f), 0.046f, 0.05f, skin, tip: false);
     }
 
+    /// <summary>The upper body in a gown, leaning over him: shoulders, the arms going down, the chest far below.</summary>
+    private static void Body(GroupElement g, Rgba gown)
+    {
+        Limb(g, "Plast", new Vector3(0, -0.12f, -0.035f), new Vector3(0, -0.95f, -0.2f), 0.085f, 0.21f, gown, tip: false);
+        Limb(g, "Ramena", new Vector3(-0.13f, -0.21f, -0.08f), new Vector3(0.13f, -0.21f, -0.08f), 0.065f, 0.065f, gown, tip: false);
+        foreach (float side in new[] { -1f, 1f })
+        {
+            Ball(g, side < 0 ? "RameP" : "RameL", new Vector3(side * 0.13f, -0.21f, -0.08f), 0.065f, gown);
+            Limb(g, side < 0 ? "PazaP" : "PazaL", new Vector3(side * 0.14f, -0.23f, -0.085f), new Vector3(side * 0.17f, -0.7f, -0.17f), 0.06f, 0.055f, gown, tip: false);
+        }
+        // the gown closes round the neck, rounded at the top
+        Ball(g, "PlastHore", new Vector3(0, -0.215f, -0.08f), 0.085f, gown);
+    }
+
     /// <summary>The surgeon: green cap and gown, a mask, and eyes that smile above it.</summary>
     public static GroupElement SurgeonModel()
     {
@@ -154,7 +237,7 @@ internal static class Delivery
         Ball(g, "Rusko", new Vector3(0, -0.028f, 0.016f), 0.0765f, MaskBlue);
         Ball(g, "RuskoNos", new Vector3(0, -0.012f, 0.077f), 0.019f, MaskBlue);
         Ball(g, "Ciapka", new Vector3(0, 0.05f, -0.012f), 0.093f, Green);
-        Limb(g, "Plast", new Vector3(0, -0.13f, -0.035f), new Vector3(0, -0.26f, -0.06f), 0.07f, 0.17f, Green, tip: false);
+        Body(g, Green);
         return g;
     }
 
@@ -183,7 +266,7 @@ internal static class Delivery
             Ball(g, $"Usmev{i}", new Vector3(x, y, z), 0.0042f, C(0.78f, 0.36f, 0.42f), 0.4f);
         }
         Ball(g, "Ciapka", new Vector3(0, 0.056f, -0.02f), 0.092f, Pink);
-        Limb(g, "Plast", new Vector3(0, -0.13f, -0.035f), new Vector3(0, -0.26f, -0.06f), 0.07f, 0.17f, Blue, tip: false);
+        Body(g, Blue);
         return g;
     }
 
@@ -246,15 +329,16 @@ internal static class Delivery
         FacePictures(MidwifeModel, MidwifeAt, MidwifeTilt, Midwife, dir);
         for (int k = 0; k < PacifierSteps; k++)
         {
-            float u = PacifierStep(k);
-            var center = PacifierFrame(u);
+            float time = StepAt(k), u = PathAt(time);
+            var (center, half) = PacifierFrame(u);
+            float aperture = Pupil(time), focus = 1 / Diopters(time);
             GroupElement Build()
             {
                 var (x, y, z) = PacifierAxes(u);
                 return Placed(PacifierModel(), PacifierAt(u), x, y, z);
             }
-            var colour = Trace(Build(), center, PacifierHalf, 768, mask: false, aperture: 0.007f, samples: 48);
-            var mask = Trace(Build(), center, PacifierHalf, 768, mask: true, aperture: 0.007f, samples: 48);
+            var colour = Trace(Build(), center, half, PacifierW, PacifierH, mask: false, aperture, focus, samples: 160);
+            var mask = Trace(Build(), center, half, PacifierW, PacifierH, mask: true, aperture, focus, samples: 160);
             Cut(colour, mask, 0.06f).Save(Path.Combine(dir, Pacifier(k)));
         }
     }
@@ -273,28 +357,29 @@ internal static class Delivery
     }
 
     /// <summary>How blurred take <paramref name="level"/> is, for a picture <paramref name="size"/> pixels across.</summary>
-    private static float Sigma(int level, int size) => 0.075f * size * MathF.Pow(1 - level / (float)(Levels - 1), 1.7f);
+    public static float Sigma(int level, int size) => 0.075f * size * MathF.Pow(1 - level / (float)(Levels - 1), 1.7f);
 
     private static void FacePictures(Func<GroupElement> model, Vector3 at, float tilt, Func<int, string> name, string dir)
     {
-        const int S = 384;
+        const int S = FaceSize;
         GroupElement Build()
         {
             var (x0, y0, z) = Frame(Vector3.Normalize(-at), Vector3.UnitY);
             float c = MathF.Cos(tilt * Deg), s = MathF.Sin(tilt * Deg);
             return Placed(model(), at, x0 * c + y0 * s, y0 * c - x0 * s, z);
         }
-        var center = at + new Vector3(0, -0.012f, 0);
-        var sharp = Cut(Trace(Build(), center, FaceHalf, S, mask: false), Trace(Build(), center, FaceHalf, S, mask: true), 0.1f);
+        var center = at + BodyOffset;
+        var sharp = Cut(Trace(Build(), center, BodyHalfY, BodyW, BodyH, mask: false), Trace(Build(), center, BodyHalfY, BodyW, BodyH, mask: true), 0.06f, open: true);
         for (int k = 0; k < Levels; k++)
             Blurred(sharp, Sigma(k, S)).Save(Path.Combine(dir, name(k)));
     }
 
     /// <summary>
-    /// A model ray-traced from the eye, square, lit by the operating lamp behind it and a soft light from where the
-    /// newborn lies; or as its shape, white on black. With an aperture, what is not at <see cref="Focus"/> blurs.
+    /// A model ray-traced from the eye, lit by the operating lamp behind it and a soft light from where the newborn
+    /// lies; or as its shape, white on black. <paramref name="half"/> is half its height at <paramref name="center"/>.
+    /// With an aperture (the pupil's radius), what is not at <paramref name="focus"/> blurs.
     /// </summary>
-    private static Picture Trace(GroupElement model, Vector3 center, float half, int size, bool mask, float aperture = 0, int samples = 25)
+    private static Picture Trace(GroupElement model, Vector3 center, float half, int w, int h, bool mask, float aperture = 0, float focus = 1, int samples = 25)
     {
         var scene = new Scene("Porod");
         if (mask)
@@ -302,10 +387,12 @@ internal static class Delivery
         scene.Add(model);
         scene.Add(Light("SvetloLampa", new Vector3(0, 0.9f, -2.2f), C(1f, 0.97f, 0.92f), ambient: C(0.32f, 0.32f, 0.34f)));
         scene.Add(Light("SvetloOdspodu", new Vector3(0.15f, -0.25f, 0.4f), C(0.75f, 0.68f, 0.62f)));
+        // the bright room round him, which lights what is close to his face
+        scene.Add(Light("SvetloIzby", new Vector3(-0.05f, 0.25f, 0.3f), C(0.4f, 0.4f, 0.42f)));
         var cam = Camera(center, half);
         scene.Add(cam);
         scene.SetActiveCamera(cam);
-        var setup = new CameraSetup(Transforms.CameraView(cam), cam.FieldOfView, 0.01f, 100f, aperture, Focus);
+        var setup = new CameraSetup(Transforms.CameraView(cam), cam.FieldOfView, 0.005f, 100f, aperture, focus);
         var options = new RaytraceOptions
         {
             Settings = new RaytraceSettings { Samples = samples, Shadows = false, Geometry = RaytraceGeometry.Smooth },
@@ -314,8 +401,8 @@ internal static class Delivery
             AlphaBlend = true,
             Seed = 11,
         };
-        var image = new Raytracer().Render([new FrameStep(scene, setup)], size, size, options);
-        return Picture.FromBgra(image.Bgra, size, size);
+        var image = new Raytracer().Render([new FrameStep(scene, setup)], w, h, options);
+        return Picture.FromBgra(image.Bgra, w, h);
     }
 
     private static IEnumerable<Element> Leaves(Element e) => e is GroupElement g ? g.Children.SelectMany(Leaves) : [e];
@@ -324,7 +411,7 @@ internal static class Delivery
     /// The colour cut out by the mask (both on black, so the colour of a pixel the shape half covers is half dark):
     /// the shape's own colour, its coverage as alpha, faded out towards the picture's edge.
     /// </summary>
-    private static Picture Cut(Picture colour, Picture mask, float edge)
+    private static Picture Cut(Picture colour, Picture mask, float edge, bool open = false)
     {
         int w = colour.W, h = colour.H;
         var m = mask.Luma();
@@ -336,7 +423,10 @@ internal static class Delivery
             int i = y * w + x;
             float a = Clamp01(m[i] / MathF.Max(full, 1e-3f));
             float u = (x + 0.5f) / w, v = (y + 0.5f) / h;
-            float fade = Smooth(0, edge, MathF.Min(MathF.Min(u, 1 - u), MathF.Min(v, 1 - v)));
+            // open: the bottom edge, below the frame, is kept but for its last rows (the texture wraps, so the top would show them)
+            float fade = open
+                ? Smooth(0, edge, MathF.Min(MathF.Min(u, 1 - u), v)) * Smooth(0, 0.004f, 1 - v)
+                : Smooth(0, edge, MathF.Min(MathF.Min(u, 1 - u), MathF.Min(v, 1 - v)));
             p.Rgb[i] = a > 0.02f ? Vector3.Min(colour.Rgb[i] / a, Vector3.One) : colour.Rgb[i];
             p.A[i] = a * fade;
         }
@@ -398,7 +488,7 @@ internal static class Delivery
             p.A[y * W + x] = 1;
         }
         for (int k = 0; k < Levels; k++)
-            Blurred(p, Sigma(k, W) * 0.8f).Save(Path.Combine(dir, Room(k)));
+            Blurred(p, Sigma(k, W) * RoomBlur).Save(Path.Combine(dir, Room(k)));
     }
 
     /// <summary>
