@@ -141,13 +141,14 @@ internal sealed class Birth
         var sway = new Vector3(0.006f * Wave(t, 3.1f), 0.004f * Wave(t, 2.3f, 0.3f), 0);
         var s = Lerp(new Vector3(-0.56f, 0.13f, -0.76f), Delivery.SurgeonAt, surgeon) + sway
                 + new Vector3(0, -0.012f * Window(t, 9.3f, 9.7f, 9.9f, 10.4f), 0);
-        var m = Lerp(new Vector3(0.56f, 0.16f, -0.76f), Delivery.MidwifeAt, midwife) - sway * 0.8f;
-        float tilt = 5 * Smooth(12, 14, t) - 3 * Smooth(16, 17.5f, t);
+        // once she lifts the pacifier she keeps still, so that her arm stays at her shoulder
+        bool holding = t >= PacifierFrom - 0.01f;
+        var m = Lerp(new Vector3(0.56f, 0.16f, -0.76f), Delivery.MidwifeAt, midwife) - sway * 0.8f * (1 - Smooth(PacifierFrom - 1, PacifierFrom - KeyStep, t));
         // the farther first; each picture is the head with its body going on below the frame
         var faces = new[]
         {
             ("ZrChirurg", s, Delivery.Surgeon(Level(s.Length(), Delivery.FaceHalf, Delivery.FaceSize)), -2 * surgeon + 2),
-            ("ZrPorodna", m, Delivery.Midwife(Level(m.Length(), Delivery.FaceHalf, Delivery.FaceSize)), tilt),
+            ("ZrPorodna", m, (holding ? (Func<int, string>)Delivery.MidwifeHolding : Delivery.Midwife)(Level(m.Length(), Delivery.FaceHalf, Delivery.FaceSize)), 0f),
         }.OrderByDescending(f => f.Item2.Length());
         foreach (var (name, at, texture, roll) in faces)
             Picture(name, at + Delivery.BodyOffset, Delivery.BodyHalfX, Delivery.BodyHalfY, texture, Gray(0.97f), Light, roll, pivot: at);
@@ -155,18 +156,15 @@ internal sealed class Birth
 
     private void Pacifier()
     {
-        if (t < PacifierFrom - KeyStep) return;
+        // her arm lifts it from below the frame: from the key state where her own hanging arm goes, it is in this
+        // picture, so the two take over from each other unseen
+        if (t < PacifierFrom - 0.01f) return;
         // a picture of each step of its way at every key state, his focus following it; then held, bobbing a little
         // in her hand
         int step = Math.Clamp((int)MathF.Round((t - PacifierFrom) / KeyStep), 0, Delivery.PacifierSteps - 1);
-        var (center, half) = Delivery.PacifierFrame(Delivery.PathAt(Delivery.StepAt(step)));
-        // the picture shows it as he sees it, so it may hang farther off, scaled: behind his eyelids, never in front of them
-        float behind = MathF.Max(1, 0.065f / center.Length());
-        center *= behind;
-        half *= behind;
+        var (center, half) = (Delivery.PacifierCenter, Delivery.PacifierHalf);
         var bob = new Vector3(0.0012f * Wave(t, 2.1f), 0.001f * Wave(t, 1.7f, 0.3f), 0.0012f * Wave(t, 2.9f, 0.6f)) * Smooth(PacifierTo, PacifierTo + 1, t);
-        Picture("ZrCumel", center + bob, half * Delivery.PacifierW / Delivery.PacifierH, half, Delivery.Pacifier(step), Gray(0.97f),
-            Smooth(PacifierFrom - KeyStep, PacifierFrom + 0.5f, t));
+        Picture("ZrCumel", center + bob, half * Delivery.PacifierW / Delivery.PacifierH, half, Delivery.Pacifier(step), Gray(0.97f), 1);
     }
 
     private void Glare()

@@ -94,7 +94,8 @@ var cullable = Planet.Cullable.Concat(Depths.Cullable).ToDictionary();
 
 // beyond the portal: the warp tunnel, outer space, the inner ride, the birth. Each is a world of its own after a white or a
 // black cut, with the same rest at both sides of it. They have no scenery to cull (checked: no name is shared).
-// A world starts one film frame after the last key state of the one before (both are white or black there).
+// A world starts on the first film frame after the last key state of the one before (both are white or black there).
+// On a frame, not a frame's length after it: a frame between the two would show the world before without its veil.
 const float frame = 0.04f;
 float start = depthsStart + Depths.Duration + frame;
 foreach (var (keyTimes, build, duration) in new (IEnumerable<float>, Func<float, float, Scene>, float)[]
@@ -113,7 +114,8 @@ foreach (var (keyTimes, build, duration) in new (IEnumerable<float>, Func<float,
     foreach (var scene in animation.Scenes.Skip(first))
         if (scene.Children.FirstOrDefault(e => cullable.ContainsKey(e.Name)) is { } clash)
             throw new InvalidOperationException($"{scene.Name}: {clash.Name} has the name of culled scenery.");
-    start += duration + frame;
+    float last = start + duration;
+    start = (MathF.Floor(last / frame + 1e-3f) + 1) * frame;
 }
 start -= frame;
 

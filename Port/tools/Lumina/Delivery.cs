@@ -26,9 +26,10 @@ internal static class Delivery
     /// The pacifier: a picture at every key state from <see cref="PacifierFrom"/>, while it comes (<see cref="PacifierWay"/>
     /// seconds) and while his eye settles on it afterwards.
     /// </summary>
-    public const float PacifierFrom = 11f, PacifierWay = 3.5f, StepTime = 0.25f;
+    public const float PacifierFrom = 11f, PacifierWay = 4f, StepTime = 0.25f;
 
-    public const int PacifierSteps = 19;
+    /// <summary>The steps: its way, and a second more while his eye settles on it (see <see cref="Diopters"/>).</summary>
+    public const int PacifierSteps = 21;
 
     public static float StepAt(int k) => PacifierFrom + k * StepTime;
 
@@ -44,6 +45,9 @@ internal static class Delivery
     public static string Room(int level) => $"ZrIzba{level:00}.png";
     public static string Surgeon(int level) => $"ZrChirurg{level:00}.png";
     public static string Midwife(int level) => $"ZrPorodna{level:00}.png";
+
+    /// <summary>The midwife without the arm that hangs on his right: once she lifts it, it is in the pacifier's picture.</summary>
+    public static string MidwifeHolding(int level) => $"ZrPorodnaBez{level:00}.png";
     public static string Pacifier(int step) => $"ZrCumel{step:00}.png";
     public const string Eyelid = "ZrViecko.png";
 
@@ -112,12 +116,37 @@ internal static class Delivery
         return best;
     }
 
+    /// <summary>The midwife's axes as she leans over him: right, up and towards his eye, her head tilted.</summary>
+    private static (Vector3 X, Vector3 Y, Vector3 Z) MidwifeAxes()
+    {
+        var (x0, y0, z) = Frame(Vector3.Normalize(-MidwifeAt), Vector3.UnitY);
+        float c = MathF.Cos(MidwifeTilt * Deg), s = MathF.Sin(MidwifeTilt * Deg);
+        return (x0 * c + y0 * s, y0 * c - x0 * s, z);
+    }
+
+    /// <summary>Her shoulder on his right, which the arm with the pacifier comes from.</summary>
+    public static Vector3 Shoulder
+    {
+        get
+        {
+            var (x, y, z) = MidwifeAxes();
+            return MidwifeAt + x * 0.135f - y * 0.215f - z * 0.08f;
+        }
+    }
+
     /// <summary>
-    /// The pacifier's way, 0 to 1: from beside the midwife's face, where she holds it, to right in front of his eyes on
-    /// its way to his mouth, so close that it fills nearly all he sees.
+    /// The pacifier's way, 0 to 1: from her hand hanging below the frame, lifted past her face, to right in front of his
+    /// eyes on its way to his mouth, so close that it fills nearly all he sees.
     /// </summary>
-    public static Vector3 PacifierAt(float u) =>
-        Lerp(new Vector3(0.34f, 0.04f, -0.62f), new Vector3(-0.002f, 0.006f, -0.036f), u) + new Vector3(0, 0.04f * MathF.Sin(MathF.PI * u), 0);
+    public static Vector3 PacifierAt(float u)
+    {
+        var p0 = Shoulder + new Vector3(0, -0.38f, 0.1f);
+        var c1 = p0 + new Vector3(-0.03f, 0.36f, -0.02f);
+        var c2 = new Vector3(0.14f, 0.03f, -0.24f);
+        var p3 = new Vector3(-0.002f, 0.006f, -0.036f);
+        float v = 1 - u;
+        return v * v * v * p0 + 3 * v * v * u * c1 + 3 * v * u * u * c2 + u * u * u * p3;
+    }
 
     /// <summary>His mouth, below his eye: where the pacifier's teat points as it comes near.</summary>
     private static readonly Vector3 Mouth = new(0, -0.045f, 0.005f);
@@ -136,18 +165,21 @@ internal static class Delivery
     }
 
     /// <summary>
-    /// The middle of the pacifier's picture and half its height (16:9, like the film). Far off it reaches to her hand;
-    /// at the end it is all he sees, a little more, centred on his view.
+    /// The pacifier's picture is all he sees, with her arm: 16:9 like the film, a little larger, so that his head can
+    /// move; just behind his eyelids, in front of everything else.
     /// </summary>
-    public static (Vector3 Center, float Half) PacifierFrame(float u)
-    {
-        var (x, y, z) = PacifierAxes(u);
-        var p = PacifierAt(u);
-        var center = Lerp(p + x * 0.035f + y * 0.03f - z * 0.03f, new Vector3(0, 0, p.Z), u);
-        return (center, Lerp(0.1f, -p.Z * MathF.Tan(30 * Deg) * 1.15f, u));
-    }
+    public static readonly Vector3 PacifierCenter = new(0, 0, -0.065f);
+
+    public static float PacifierHalf => -PacifierCenter.Z * MathF.Tan(30 * Deg) * 1.25f;
 
     public const int PacifierW = 1152, PacifierH = 648;
+
+    /// <summary>Where her wrist is, for the pacifier at <paramref name="u"/> (see the hand in <see cref="PacifierModel"/>).</summary>
+    private static Vector3 WristAt(float u)
+    {
+        var (x, y, z) = PacifierAxes(u);
+        return PacifierAt(u) + x * 0.1f + y * 0.05f - z * 0.165f;
+    }
 
     /// <summary>The axes of a picture at <paramref name="center"/>, facing the eye: right, up and towards the eye.</summary>
     public static (Vector3 X, Vector3 Y, Vector3 Z) Axes(Vector3 center)
@@ -210,13 +242,15 @@ internal static class Delivery
     }
 
     /// <summary>The upper body in a gown, leaning over him: shoulders, the arms going down, the chest far below.</summary>
-    private static void Body(GroupElement g, Rgba gown)
+    private static void Body(GroupElement g, Rgba gown, bool holding = false)
     {
         Limb(g, "Plast", new Vector3(0, -0.12f, -0.035f), new Vector3(0, -0.95f, -0.2f), 0.085f, 0.21f, gown, tip: false);
         Limb(g, "Ramena", new Vector3(-0.13f, -0.21f, -0.08f), new Vector3(0.13f, -0.21f, -0.08f), 0.065f, 0.065f, gown, tip: false);
         foreach (float side in new[] { -1f, 1f })
         {
             Ball(g, side < 0 ? "RameP" : "RameL", new Vector3(side * 0.13f, -0.21f, -0.08f), 0.065f, gown);
+            // the arm on his right is lifted when she holds the pacifier: then it is drawn with it
+            if (holding && side > 0) continue;
             Limb(g, side < 0 ? "PazaP" : "PazaL", new Vector3(side * 0.14f, -0.23f, -0.085f), new Vector3(side * 0.17f, -0.7f, -0.17f), 0.06f, 0.055f, gown, tip: false);
         }
         // the gown closes round the neck, rounded at the top
@@ -242,7 +276,9 @@ internal static class Delivery
     }
 
     /// <summary>The midwife: a pink cap, her hair at the sides, a smile, rosy cheeks.</summary>
-    public static GroupElement MidwifeModel()
+    public static GroupElement MidwifeModel() => MidwifeModel(holding: false);
+
+    public static GroupElement MidwifeModel(bool holding)
     {
         var g = new GroupElement("Porodna");
         Head(g, SkinMidwife);
@@ -266,8 +302,29 @@ internal static class Delivery
             Ball(g, $"Usmev{i}", new Vector3(x, y, z), 0.0042f, C(0.78f, 0.36f, 0.42f), 0.4f);
         }
         Ball(g, "Ciapka", new Vector3(0, 0.056f, -0.02f), 0.092f, Pink);
-        Body(g, Blue);
+        Body(g, Blue, holding);
         return g;
+    }
+
+    /// <summary>
+    /// Her arm, from her shoulder to the wrist of the hand that holds the pacifier: the upper arm and the forearm, the
+    /// elbow bent out and down; the sleeve to just below the elbow.
+    /// </summary>
+    private static void Arm(GroupElement g, Vector3 wrist)
+    {
+        const float upper = 0.3f, fore = 0.28f;
+        var s = Shoulder;
+        var d = wrist - s;
+        float len = MathF.Min(d.Length(), upper + fore - 0.005f);
+        var dir = Vector3.Normalize(d);
+        float a = (upper * upper - fore * fore + len * len) / (2 * len), h = MathF.Sqrt(MathF.Max(0, upper * upper - a * a));
+        var pole = new Vector3(1, -0.8f, 0.2f);
+        var elbow = s + dir * a + Vector3.Normalize(pole - Vector3.Dot(pole, dir) * dir) * h;
+        Ball(g, "RukaRame", s, 0.06f, Blue);
+        Limb(g, "RukaPaza", s, elbow, 0.058f, 0.048f, Blue, tip: false);
+        Ball(g, "RukaLaket", elbow, 0.048f, Blue);
+        Limb(g, "RukaRukav", elbow, Lerp(elbow, wrist, 0.35f), 0.048f, 0.044f, Blue, tip: false);
+        Limb(g, "RukaPredlaktie", elbow, wrist, 0.036f, 0.029f, SkinMidwife, tip: false);
     }
 
     /// <summary>The pacifier, its teat towards +Z, held by the ring at its back between the midwife's thumb and finger.</summary>
@@ -298,7 +355,7 @@ internal static class Delivery
         Place(ring, new Vector3(0, 0, -0.019f));
         g.Add(Mat(ring, C(0.98f, 0.78f, 0.84f), ambient: 0.5f, spec: 0.5f, shine: 0.5f));
 
-        // her hand: thumb and forefinger pinch the ring's far end, the other fingers curled, the arm going off up and back
+        // her hand: thumb and forefinger pinch the ring's far end, the other fingers curled; her arm is drawn with it (Arm)
         var skin = SkinMidwife;
         Limb(g, "PalecA", new Vector3(0.035f, -0.02f, -0.085f), new Vector3(0.013f, -0.012f, -0.052f), 0.0105f, 0.009f, skin);
         Limb(g, "PalecB", new Vector3(0.013f, -0.012f, -0.052f), new Vector3(-0.001f, -0.004f, -0.037f), 0.009f, 0.0082f, skin);
@@ -314,8 +371,6 @@ internal static class Delivery
         }
         Ball(g, "Dlan", new Vector3(0.066f, 0.006f, -0.104f), 0.037f, skin);
         Limb(g, "Zapastie", new Vector3(0.07f, 0.015f, -0.11f), new Vector3(0.1f, 0.05f, -0.165f), 0.034f, 0.029f, skin, tip: false);
-        Limb(g, "Predlaktie", new Vector3(0.1f, 0.05f, -0.165f), new Vector3(0.21f, 0.13f, -0.33f), 0.029f, 0.036f, skin, tip: false);
-        Limb(g, "Rukav", new Vector3(0.15f, 0.085f, -0.235f), new Vector3(0.27f, 0.17f, -0.42f), 0.047f, 0.058f, Blue, tip: false);
         return g;
     }
 
@@ -327,15 +382,19 @@ internal static class Delivery
         EyelidPicture(Path.Combine(dir, Eyelid));
         FacePictures(SurgeonModel, SurgeonAt, SurgeonTilt, Surgeon, dir);
         FacePictures(MidwifeModel, MidwifeAt, MidwifeTilt, Midwife, dir);
+        FacePictures(() => MidwifeModel(holding: true), MidwifeAt, MidwifeTilt, MidwifeHolding, dir);
         for (int k = 0; k < PacifierSteps; k++)
         {
             float time = StepAt(k), u = PathAt(time);
-            var (center, half) = PacifierFrame(u);
+            var (center, half) = (PacifierCenter, PacifierHalf);
             float aperture = Pupil(time), focus = 1 / Diopters(time);
             GroupElement Build()
             {
                 var (x, y, z) = PacifierAxes(u);
-                return Placed(PacifierModel(), PacifierAt(u), x, y, z);
+                var hand = new GroupElement("Ruka");
+                hand.Add(Placed(PacifierModel(), PacifierAt(u), x, y, z));
+                Arm(hand, WristAt(u));
+                return hand;
             }
             var colour = Trace(Build(), center, half, PacifierW, PacifierH, mask: false, aperture, focus, samples: 160);
             var mask = Trace(Build(), center, half, PacifierW, PacifierH, mask: true, aperture, focus, samples: 160);

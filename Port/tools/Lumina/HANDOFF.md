@@ -4,7 +4,7 @@ For the session that writes the next chapter of Lumina. Read this first, then [s
 
 ## Where the film stands
 
-- **Length:** Lumina runs 214.7 s:
+- **Length:** Lumina runs 214.6 s:
 
   | Film time (s) | Chapter | Class |
   |---|---|---|
@@ -14,7 +14,7 @@ For the session that writes the next chapter of Lumina. Read this first, then [s
   | 127–145 | The space-time tunnel | `Warp` |
   | 145–176.6 | Outer space: the figures and the memories | `Cosmos` |
   | 176.6–194.6 | The inner ride and the void | `Inner` |
-  | 194.7–214.7 | The birth, through the newborn's eyes | `Birth` |
+  | 194.6–214.6 | The birth, through the newborn's eyes | `Birth` |
 
 - **The last chapter's request is done.** It asked for:
   - the astronaut and the creature entering the portal, with an effect;
@@ -31,7 +31,7 @@ For the session that writes the next chapter of Lumina. Read this first, then [s
   - The user added pictures to `samples/Lumina` for it: the paintings as JPEGs at a higher resolution, two neon swirls (`Haluz1`, `Haluz2`), four mountain photographs and later a photograph of a swim in a pond (`20181014_132401-r`), which replaced one of the mountains (`___MyVelHincPleso`, no longer used). `Pictures.cs` makes the 2.4 pictures from them; the scene uses only what it makes.
 - **First person:** 13 of the 70 new seconds are through the helmet (about 1/5). The birth adds 20 s, all of it through his eyes.
 - **The film now ends with a birth** (`Birth.cs`, after the void): the user's idea. From the dark, first person: red light through his eyelids, then a white glare; a surgeon (green cap and mask) and a midwife (pink cap) lean in as his sight clears; a pacifier in her hand comes up to his face and fills nearly all he sees; then the dark. The user wanted the end held a while, the pacifier large at the end, the blur by real optics (not just where asked), and no one ending in the air.
-- **Anything after it** would start at 214.7 s, in the black of the last fade. The creature stayed behind in outer space, by the second tunnel's entrance (`Cosmos.cs`, `Pair()`).
+- **Anything after it** would start at 214.68 s, in the black of the last fade. The creature stayed behind in outer space, by the second tunnel's entrance (`Cosmos.cs`, `Pair()`).
 - **The film is generated, not edited by hand.** All of it is C# in `tools/Lumina`, and running the tool rewrites `samples/Lumina/Lumina.ani` and every texture.
 
 ## Ground rules from the user
@@ -57,7 +57,7 @@ The tool prints the number of colonies and plants, the route lengths, the number
    - The jungle (`Planet.GrowFlora`) is then grown so that no plant blocks those sightlines and no low camera flies through a plant (`Planet.Keepout`).
 2. **Key states.**
    - `Intro`, `Story` and `Depths` each add key states with `Build(t, offset)`.
-   - Then `Warp`, `Cosmos`, `Inner` and `Birth`, in a loop: each starts one frame (0.04 s) after the last key state before it, with `Rest()` on both key states at the cut. A check stops the tool if one of their top-level names is also the name of culled scenery.
+   - Then `Warp`, `Cosmos`, `Inner` and `Birth`, in a loop: each starts on the first film frame (a multiple of 0.04 s) after the last key state before it, with `Rest()` on both key states at the cut. A check stops the tool if one of their top-level names is also the name of culled scenery.
    - `Culling.Apply` drops every scenery group that no camera sees between one key state and the next.
    - `AniFile.Save` writes the file.
 
@@ -77,7 +77,7 @@ The tool prints the number of colonies and plants, the route lengths, the number
   - *Texture morph* (`Element.TextureMorph`, new in 2.4): the texture blends into the next key state's texture, following the motion weights. The figures and the memories use it.
   - A torus's texture is sphere-mapped and follows the view, so a spinning torus looks still. Use textured disks for anything that spins.
 - **Far plane:** 100 by default. The opening's sky sphere travels with its camera for this reason. Since 2.4 a camera can set its own `Near` and `Far`; outer space uses `Far = 460` on every camera, the helmet's included.
-- **Fog:** `scene.FogMode`, `FogColor`, `FogStart` and `FogEnd`, per key state. Beyond the fog the black clear colour shows through, so `Depths` puts a large glowing sphere in the fog's colour around everything (`HlbkaPozadie`).
+- **Fog:** `scene.FogMode`, `FogColor`, `FogStart` and `FogEnd`, per key state. Beyond the fog the black clear colour shows through, so `Depths` puts a large glowing sphere in the fog's colour around everything (`HlbkaPozadie`), and so does `Inner` (`VnutroPozadie`): without it the tunnel's end showed as a black hole when its walls fell away.
 - **Motion:** whole-scene key states, joined by a time-aware Catmull-Rom spline per element. An element is matched across key states by its name.
   - **Names must be unique in each key state.** A test checks this.
   - **To restart an element somewhere else at a camera cut, do one of these:**
@@ -122,7 +122,7 @@ Inside `Compose()`:
 - `Riders.cs`: `Astronaut(...)` and `Creature(...)` place the two in any frame (`Kit.Orient`), `Float` and `Superman` are poses, and `Veil` is the white or black sphere around the camera at the cuts.
 - `Figures.cs`: the dancer and the creator, built from `Limb` cones between joints computed per key state.
 - `Apparitions.cs`: the figures as pictures. Each pose is ray-traced (`Overbryce.Raytrace`) from where the astronaut floats, in colour and as a mask, and for the dancer once more with only his fire. The creator becomes a picture of gas (`Nebula`), the dancer a dark shadow with a glowing outline and glowing fire (`Shadow`). In the film each figure is a rectangle at `DancerFrame` or `CreatorFrame`, facing the astronaut (`Axes`). If you move a figure or the astronaut's resting place, the pictures follow on the next run.
-- `Delivery.cs`: the birth's pictures. The surgeon, the midwife and the pacifier with her hand are models in metres, seen from the newborn's eye at the origin. They are ray-traced in the modern way with a mask pass for alpha. His eye is there too: where it focuses (`Diopters`), its pupil (`Pupil`) and so how blurred a thing at a distance is (`Defocus`). The faces are traced sharp, with their bodies, then blurred into `Levels` takes (premultiplied, so no dark fringe); `Birth` picks the take that matches `Defocus`. The pacifier is traced with a lens (`Aperture` is the pupil's radius, `Focus` his focus: depth of field, which only the ray tracer has) at each key state of its way. A picture traced far off its middle is enlarged by the slant: a face's picture reaches well above the head, or the cap is cut. Remember that a group turns about its parent's origin: `Placed` puts the turn in a group inside the placed one.
+- `Delivery.cs`: the birth's pictures. The surgeon, the midwife and the pacifier with her hand are models in metres, seen from the newborn's eye at the origin. They are ray-traced in the modern way with a mask pass for alpha. His eye is there too: where it focuses (`Diopters`), its pupil (`Pupil`) and so how blurred a thing at a distance is (`Defocus`). The faces are traced sharp, with their bodies, then blurred into `Levels` takes (premultiplied, so no dark fringe); `Birth` picks the take that matches `Defocus`. The pacifier is traced with a lens (`Aperture` is the pupil's radius, `Focus` his focus: depth of field, which only the ray tracer has) at each key state of its way. A picture traced far off its middle is enlarged by the slant: a face's picture reaches well above the head, or the cap is cut. Her lifting arm is in the pacifier's pictures, from her shoulder (`Shoulder`, bent at the elbow by `Arm`), and her body's pictures switch to ones without that arm (`MidwifeHolding`) at the key state where the pacifier's pictures start; she keeps still while she holds it. Remember that a group turns about its parent's origin: `Placed` puts the turn in a group inside the placed one.
 - `Birth.cs`: the birth. Every blurred thing is a rectangle facing the eye with *texture morph*, its take chosen per key state by how clear his sight is. The eyelids sit 0.5 units in front of the camera, at two depths so they never fight where they overlap. A picture that is see-through along one edge must be see-through along the opposite edge too: the texture wraps, and an opaque row bleeds into the other edge as a thin line.
 - `Pictures.cs`: the 2.4 pictures made from the ones in `samples/Lumina`: the tunnel's walls, the far glows and the memories. `Pictures.Memories` lists which pictures flow through each memory.
 

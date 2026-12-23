@@ -113,6 +113,17 @@ internal sealed class Inner
         return w.scene;
     }
 
+    /// <summary>
+    /// Beyond the walls, the fog's colour: the clear colour is black, and fog does not reach it, so where the tunnel ends
+    /// or is left out it showed as a hard black hole in the red walls as they fell away.
+    /// </summary>
+    private void Backdrop()
+    {
+        var sphere = Glow(new SphereElement("VnutroPozadie") { Radius = 85, QualityX = 24, QualityY = 16 }, scene.FogColor);
+        Place(sphere, Transforms.World(scene.ActiveCamera!).Translation);
+        scene.Insert(0, sphere);
+    }
+
     private void Compose()
     {
         // black fog: the tunnel ahead goes into the dark, and the clear colour is black too
@@ -120,8 +131,9 @@ internal sealed class Inner
         // at the end of the tunnel the dark ahead glows a deep red
         scene.FogColor = Mul(C(0.4f, 0.05f, 0.09f), Pink(t) * (1 - Smooth(CutVoid, CutVoid + 2, t)));
         scene.FogStart = 4;
-        // in the void the fog thins again: nothing is left to hide, and he must stay in sight as the camera falls back
-        scene.FogEnd = Kit.Lerp(Kit.Lerp(30, 16, Smooth(CutVoid - 4, CutVoid, t)), 60, Smooth(CutVoid, CutVoid + 1.5f, t));
+        // in the void the fog thins again, once the walls are gone: nothing is left to hide, and he must stay in sight as
+        // the camera falls back
+        scene.FogEnd = Kit.Lerp(Kit.Lerp(30, 16, Smooth(CutVoid - 4, CutVoid, t)), 60, Smooth(CutVoid + 2.5f, CutVoid + 3.5f, t));
 
         float s = HeroS(t);
         Pair(s);
@@ -131,6 +143,7 @@ internal sealed class Inner
         var glow = Mix(C(0.6f, 0.45f, 0.9f), C(1f, 0.4f, 0.45f), Pink(t) * (1 - Smooth(CutVoid, CutVoid + 2, t)));
         scene.Add(Light("SvetloVnutro", Kit.Lerp(Tube.At(s + 2, t).P, hero + Tube.At(s, t).N * 2, Smooth(CutVoid - 1, CutVoid + 1, t)), Mul(glow, 0.9f * (1 - 0.3f * Smooth(CutVoid + 1, Duration, t))), ambient: C(0.05f, 0.04f, 0.08f), linear: 0.3f));
         Cameras(s);
+        Backdrop();
         var cam = scene.ActiveCamera!;
         Riders.Veil(scene, cam, t < 1.2f ? 1 - Smooth(0, 1f, t) : t > Duration - 1.4f ? Smooth(Duration - 1, Duration, t) : -1, C(0, 0, 0));
     }
