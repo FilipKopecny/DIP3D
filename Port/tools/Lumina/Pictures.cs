@@ -166,14 +166,16 @@ internal static class Pictures
     [
         "Paint001.jpg", "Paint002.jpg", "Paint006.jpg", "Paint012.jpg", "Paint016.jpg", "Haluz1.JPG", "Haluz2.JPG",
         // photographs from the mountains, for the memories
-        "__FurkotskyStit1.jpg", "__MlynickaDolina1.jpg", "___MyVelHincPleso.jpg", "___TemnosmrecinskePlesa.jpg",
+        "__FurkotskyStit1.jpg", "__MlynickaDolina1.jpg", "___TemnosmrecinskePlesa.jpg",
+        // and a swim in a pond
+        "20181014_132401-r.jpg",
     ];
 
     /// <summary>The memories, as the pictures that flow through each of the three flashes: the mountains, friends, the sun.</summary>
     public static readonly string[][] Memories =
     [
         ["SnMFK0.png", "SnFurkot.png", "SnMFK1.png", "SnMlynicka.png"],
-        ["SnOli0.png", "SnHincovo.png", "SnOli1.png", "SnTemno.png"],
+        ["SnOli0.png", "SnKupanie.png", "SnOli1.png", "SnTemno.png"],
         ["SnSlnko0.png", "SnSlnko1.png"],
     ];
 
@@ -214,7 +216,7 @@ internal static class Pictures
         Memory(Path.Combine(originals, "Slnko.BMP"), Path.Combine(dir, "SnSlnko1.png"), 725, new Vector3(1f, 0.65f, 0.75f), 0.5f, 0.42f, 0.7f, 0.8f);
         Memory(Path.Combine(given, "__FurkotskyStit1.jpg"), Path.Combine(dir, "SnFurkot.png"), 731, new Vector3(0.8f, 0.85f, 1f), 0.47f, 0.5f, 0.95f, 0.3f);
         Memory(Path.Combine(given, "__MlynickaDolina1.jpg"), Path.Combine(dir, "SnMlynicka.png"), 741, new Vector3(1f, 0.85f, 0.8f), 0.5f, 0.52f, 0.95f, -0.3f);
-        Memory(Path.Combine(given, "___MyVelHincPleso.jpg"), Path.Combine(dir, "SnHincovo.png"), 751, new Vector3(0.75f, 0.95f, 1f), 0.5f, 0.55f, 0.85f, 0.25f);
+        Memory(Path.Combine(given, "20181014_132401-r.jpg"), Path.Combine(dir, "SnKupanie.png"), 751, new Vector3(0.75f, 0.95f, 1f), 0.46f, 0.62f, 0.85f, 0.25f);
         Memory(Path.Combine(given, "___TemnosmrecinskePlesa.jpg"), Path.Combine(dir, "SnTemno.png"), 761, new Vector3(0.9f, 1f, 0.85f), 0.5f, 0.55f, 0.95f, -0.25f);
         // the inner tunnel's walls: the three 1998 photographs flowing into each other
         Collage(new[] { "MFK.bmp", "oli.bmp", "Slnko.BMP" }.Select(n => Path.Combine(originals, n)).ToArray(), Path.Combine(dir, MemoryWall));

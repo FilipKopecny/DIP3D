@@ -28,7 +28,7 @@ For the session that writes the next chapter of Lumina. Read this first, then [s
   - Outer space has the opening's sky.
   - The figures are blurred nebulae rendered from the 3D figures, with texture morph between poses.
   - The memories are see-through veils all round him.
-  - The user added pictures to `samples/Lumina` for it: the paintings as JPEGs at a higher resolution, two neon swirls (`Haluz1`, `Haluz2`) and four mountain photographs. `Pictures.cs` makes the 2.4 pictures from them; the scene uses only what it makes.
+  - The user added pictures to `samples/Lumina` for it: the paintings as JPEGs at a higher resolution, two neon swirls (`Haluz1`, `Haluz2`), four mountain photographs and later a photograph of a swim in a pond (`20181014_132401-r`), which replaced one of the mountains (`___MyVelHincPleso`, no longer used). `Pictures.cs` makes the 2.4 pictures from them; the scene uses only what it makes.
 - **First person:** 13 of the 70 new seconds are through the helmet (about 1/5). The birth adds 20 s, all of it through his eyes.
 - **The film now ends with a birth** (`Birth.cs`, after the void): the user's idea. From the dark, first person: red light through his eyelids, then a white glare; a surgeon (green cap and mask) and a midwife (pink cap) lean in as his sight clears; a pacifier in her hand comes up to his face and fills nearly all he sees; then the dark. The user wanted the end held a while, the pacifier large at the end, the blur by real optics (not just where asked), and no one ending in the air.
 - **Anything after it** would start at 214.7 s, in the black of the last fade. The creature stayed behind in outer space, by the second tunnel's entrance (`Cosmos.cs`, `Pair()`).

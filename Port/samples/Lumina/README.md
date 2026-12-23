@@ -174,7 +174,7 @@ None were downloaded. They come from two sources:
 - **Pictures added to this folder by hand** (the generator only reads them):
   - `Paint001`, `Paint002`, `Paint006`, `Paint012` and `Paint016` (JPEG): the paintings of the 1998 samples at a higher resolution, on the warp tunnel's walls (`TunelMalby`, all five in one picture);
   - `Haluz1` and `Haluz2` (JPEG): swirls of neon light, the warp tunnel's lining and collar (`TunelSen`, `TunelVir`) and the far glows of space (`Ziara1`, `Ziara2`);
-  - four photographs from the mountains (`__FurkotskyStit1`, `__MlynickaDolina1`, `___MyVelHincPleso`, `___TemnosmrecinskePlesa`): more memories (`SnFurkot`, `SnMlynicka`, `SnHincovo`, `SnTemno`).
+  - three photographs from the mountains (`__FurkotskyStit1`, `__MlynickaDolina1`, `___TemnosmrecinskePlesa`) and a swim in a pond (`20181014_132401-r`): more memories (`SnFurkot`, `SnMlynicka`, `SnTemno`, `SnKupanie`). `___MyVelHincPleso` is no longer used.
 - **Painted by `tools/Lumina`** with tileable value noise:
   - sky and moon: the nebula, the gas giant and its rings, the moon surface and the moss;
   - astronaut and lander: the suit, visor, chest panel, hull panels, mission badge and flame;
